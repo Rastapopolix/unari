@@ -1,0 +1,27 @@
+# Unari
+
+A drone you play by tuning it, for the M-VAVE FM-1. **[Play it in the browser](https://rastapopolix.github.io/unari/).**
+
+*Unari* (うなり) is Japanese for the beating of two notes that are nearly in tune, and for a hum, a groan, a drone.
+
+**The first browser version. There is nothing to install on an FM-1 yet.**
+
+- **Six strings**, each tuned to SA by a pure ratio. BEAT pulls one out of tune, in beats a second. Turn it until the beating stops, or press LOCK.
+- **The screen is the tuning.** A string is a chain of petals: it turns while it beats and stands still when it is locked. Alone, it shows the lace of its overtones.
+- **Seven sounds**, all one bank of 32 harmonics, so any can turn into any other: tanpura, reed, bow, voice, sine, bowl, metal.
+- **Twelve drones to start from**, Indian, ambient and industrial. GRIND puts all the strings through one drive: in tune it is thick and calm, out of tune it growls at the beat.
+- No sequencer, no loops, no steps. PLAY only plucks the strings that are plucked.
+
+OCT+ held explains anything you touch.
+
+## Building
+
+`make` (clang and lld) builds the instrument as WebAssembly and `docs/index.html`, one file. `make test` runs its tests (Node). `src/` is portable C, written for the FM-1: no libm, no malloc.
+
+## Credits
+
+By Theo Dainis, made with Claude. GPL-3.0-only. The echo, reverb, chorus and tape are [Reel](https://github.com/Rastapopolix/reel)'s, and so is the screen's frame; the typeface, the
+maths and the palettes are [Tessera](https://github.com/Rastapopolix/tessera)'s, which grew from [Melodee](https://github.com/keremimo/melodee) by keremimo and Felucca by Leo Kuroshita (Hügelton Instruments).
+
+Ideas, no code: the norns scripts dronecaster, sines and eggs, SOMA's Lyra-8, the Dream House of La Monte Young and Marian Zazeela, and Jung Hee Choi's Tonecycle. The jivari's falling band of overtones is described by
+van Walstijn, Bridges and Mehes (DAFx-16). M-VAVE and FM-1 are trademarks of their owners, who have no part in this.

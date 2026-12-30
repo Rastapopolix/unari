@@ -1,0 +1,33 @@
+name: Tests and site
+# The instrument's tests on every push. On main, the browser version goes live: https://rastapopolix.github.io/unari/
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q clang lld
+      - run: make && make test && test -s docs/index.html
+      - uses: actions/upload-artifact@v4
+        with: { name: site, path: docs }
+  pages:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    concurrency: pages
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: site, path: site }
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - uses: actions/deploy-pages@v4

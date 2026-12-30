@@ -1,0 +1,175 @@
+/* The sound: six strings, each a bank of 32 harmonics, every one a pair a hair apart, one a side. A sound is only how loud each harmonic is, and how
+ * that moves (amp). Two harmonics of each string are worked out again every block, so all of them every 16 (11 ms), and glide between.
+ * Then MOTOR and GRIND over them all, Reel's chorus, echo, reverb and tape. Part of unari.c's unit. */
+typedef struct { float c, s, cw, sw, a, da; } osc_t;
+typedef struct { osc_t o[2][HARM]; float f, df, env, t, hit, gain, pan, lift, turn, mph, r1[3], r2[3]; u8 live, held, temp, still; } run_t;      /* f: where it is now, df: that from pure. live: sounding, or dying away */
+static run_t ru[STRINGS];
+static float lv_[HARM][5], ph_[HARM], pk_[HARM];             /* powers of a harmonic's number, and where it shimmers from */
+static float ge[G_N];                                        /* the drone's settings as they sound: the macros' push added (panel.c) */
+static float now_, sway_, shim_, mot_, brake_ = 1.0f, fade_ = 1.0f;
+static u32 tick_; static Rng rn = {7u};
+static u8 play_, mute_, braking; static float pl_at; static int pl_i; static float au_at, tm_left;
+static Delay dl; static Reverb rv; static Chorus ch; static Tape tp;
+static i16 pool_[POOL_SAMPLES];
+static float gl_[2][16384], gl_lp[2], gl_hp[2]; static u32 gl_w; static float dc_[2];
+static float k20(float v) { return v * 0.05f; }
+static float rnd01(void) { return 0.5f + 0.5f * rng_f(&rn); }
+static int pick_(int n) { return (int)(rnd01() * 0.9999f * (float)n); }
+static float secs_env(float v) { return 0.05f * fm_exp2f(0.42f * v); }        /* 0.05 to 17 s */
+static float secs_glide(float v) { return v < 0.5f ? 0.0f : 0.12f * fm_exp2f(0.45f * v); }      /* to a minute */
+static float secs_long(float v) { return 3.0f * fm_exp2f(0.3f * v); }          /* 3 s to 3 min */
+static float secs_cycle(float v) { return 1.5f * fm_exp2f(0.17f * v); }        /* 1.5 to 16 s */
+static float secs_echo(float v) { return 0.06f * fm_exp2f(0.22f * v); }        /* 0.06 to 1.3 s */
+static float hz_motor(float v) { return 0.12f * fm_exp2f(0.32f * v); }         /* 0.12 to 10 Hz */
+static const u8 TIMER_[6] = {0, 15, 30, 60, 120, 180};
+static float sa_hz(void) { return 440.0f * fm_exp2f(((float)(st.g[G_SA] + 36 - 69) + 0.01f * (float)(st.g[G_FINE] - 50) + 0.5f * (ge[G_PITCH] - 24.0f)) / 12.0f); }
+static float pure_hz(const i16 *s) { const rat_t *r = &RAT[s[S_RATIO]]; static const float O[5] = {0.25f, 0.5f, 1, 2, 4}; return sa_hz() * O[s[S_OCT]] * (float)r->n / (float)r->d; }
+/* how far each string goes when BEATS pulls the whole drone apart: never the first, and no two alike */
+static const float APART[STRINGS] = {0, 0.37f, -0.53f, 0.71f, -0.89f, 1.13f};
+static float beat_set(int i) { return 0.1f * (float)(st.s[i][S_BEAT] - 80) + APART[i] * 0.02f * ge[G_BEATS] * ge[G_BEATS] * 0.5f; }
+static float beat_now(int i) { return ru[i].df * (float)RAT[st.s[i][S_RATIO]].d; }      /* beats a second, as they are heard now */
+static float gauss(float x) { return x > 4.0f || x < -4.0f ? 0.0f : fm_expf(-0.5f * x * x); }
+static float formant(float f, float c, float w) { const float x = (f - c) / w; return x > 3.0f || x < -3.0f ? 0.0f : fm_expf(-x * x); }
+/* harmonic h (0 is the string's own pitch, at f hertz) of sound k */
+static float amp1(const run_t *r, const i16 *s, int k, int h, float f, float m)
+{
+    const float n = (float)(h + 1), t = r->t;
+    switch (k) {
+    case TANPURA: return t > 40.0f ? 0.0f : 0.8f * lv_[h][0] * pk_[h] * fm_expf(-t * (0.17f + 0.002f * n * n));
+    case REED: return 0.36f * lv_[h][1] * (fm_expf(f * -0.00038f) * (1.0f + 0.7f * formant(f, 900, 420))) * (0.85f + 0.15f * m);
+    case BOW: return 0.6f * lv_[h][2] * fm_expf(f * -0.00072f) * (1.0f + 0.8f * formant(f, 430, 130) + 0.5f * formant(f, 1150, 270)) * m * m;
+    case VOICE: return 0.62f * lv_[h][3] * (formant(f, 520 + 140 * fm_sinf(now_ * 0.19f + r->pan), 160) + 0.6f * formant(f, 1000 + 260 * fm_sinf(now_ * 0.13f), 200) + 0.2f * formant(f, 2650, 330) + 0.12f) * (0.8f + 0.2f * m) * fm_expf(f * -0.00025f);
+    case SINE: return h == 0 ? 0.55f : h == 1 ? 0.13f * m : h == 2 ? 0.07f * m : 0.0f;
+    case BOWL: return (h == 0 ? 0.16f : 0.05f * lv_[h][2] * m) + (h < 9 ? 0.9f * lv_[h][2] * r->hit * fm_expf(-t * (0.11f + 0.09f * n)) : 0.0f);
+    default: return 0.4f * lv_[h][4] * fm_expf(f * -0.0004f) * m * m + 0.8f * lv_[h][4] * r->hit * fm_expf(-t * (0.4f + 0.03f * n) - f * 0.0002f);
+    }
+    (void)s;
+}
+static float stretch_of(int k) { return k == BOWL ? 0.055f : k == METAL ? 0.021f : 0.0f; }
+static float amp(int i, int h, float f)
+{
+    run_t *r = &ru[i]; const i16 *s = st.s[i]; const float n = (float)(h + 1), dep = 0.076f * ge[G_SHD], m = 1.0f - dep * (0.5f + 0.5f * fm_sinf(shim_ * (0.6f + 0.09f * n) + ph_[h] + (float)i)); float a, x;
+    if (f > 11000.0f) return 0.0f;
+    a = amp1(r, s, s[S_SOUND], h, f, m);
+    if (s[S_AMT] && s[S_TO] != s[S_SOUND]) { x = k20((float)s[S_AMT]); if (s[S_TIME]) x *= 0.5f - 0.5f * fm_cosf(r->mph); a += (amp1(r, s, s[S_TO], h, f, m) - a) * x; }
+    if (s[S_BUZZ]) {                                          /* the jivari: a band of overtones that starts high and comes down as the string dies. On a sound that is held it goes up and down slowly */
+        const int pl = s[S_SOUND] == TANPURA; const float top = 4.0f + 1.4f * (float)s[S_HGT], c = 4.5f + top * (pl ? fm_expf(-r->t / (0.4f + 0.16f * (float)s[S_FALL])) : 0.5f + 0.5f * fm_sinf(now_ * 6.2832f / secs_long((float)s[S_FALL]) + (float)i));
+        x = gauss((n - c) / (2.2f + 0.12f * c)) * k20((float)s[S_BUZZ]); a += pl ? (r->t > 40.0f ? 0.0f : 0.36f * x * fm_expf(-0.22f * r->t) * (0.75f + 0.25f * m)) : 0.09f * x; }
+    a *= fm_expf(f * -0.00055f * (fm_exp2f(0.33f * (float)(12 - s[S_TONE]) + 0.3f * (10.0f - ge[G_TONE])) - 1.0f) * (s[S_TONE] < 12 || ge[G_TONE] < 10.0f ? 1.0f : 0.4f));
+    if (h < 2) a *= k20((float)s[S_LOW]) * 2.0f; else if (h > 5) a *= k20((float)s[S_HIGH]) * k20((float)s[S_HIGH]) * 4.0f;
+    x = 0.1f * (float)(s[S_ODD] - 10); if (h && x > 0 && (h & 1)) a *= 1.0f - x; if (h && x < 0 && !(h & 1)) a *= 1.0f + x;
+    return a > 1.5f ? 1.5f : a;
+}
+static int plucky(int k) { return k == TANPURA || k == BOWL || k == METAL; }
+static void pluck(int i, float v) { ru[i].t = 0; ru[i].hit = v; if (!plucky(st.s[i][S_SOUND])) ru[i].lift = 0.8f * v; }
+static void string_on(int i) { run_t *r = &ru[i]; if (!r->live) { memset(r->o, 0, sizeof r->o); for (int e = 0; e < 2; e++) for (int h = 0; h < HARM; h++) r->o[e][h].c = r->o[e][h].cw = 1; r->env = 0; r->f = 0; r->t = 99; r->hit = 0; r->live = 1; r->pan = 0.05f * (float)st.s[i][S_PAN]; } }
+static void sound_init(void)
+{
+    for (int h = 0; h < HARM; h++) { const float n = (float)(h + 1); lv_[h][0] = 1.0f / n; lv_[h][1] = fm_powf(n, -0.85f); lv_[h][2] = fm_powf(n, -0.8f); lv_[h][3] = fm_powf(n, -0.6f); lv_[h][4] = fm_powf(n, -0.55f);
+        ph_[h] = 0.1f * (float)(h * 37 % 63); pk_[h] = fm_fabsf(fm_sinf(n * 0.848f)); }
+    delay_init(&dl, pool_, POOL_SAMPLES); reverb_init(&rv); chorus_init(&ch); tape_init(&tp); rv.p.type = RV_HALL; ch.p.rate = 0.25f; ch.p.depth = 0.5f; tp.p.rev_hz = -1.0f; dl.p.run = 1.0f;
+}
+/* PLAY: the plucks, one string after another, never quite even. ROUND: from the second string round to the first, the low SA last, as a tanpura is played */
+static void plucks(void)
+{
+    int l[STRINGS], n = 0, i; const float cyc = secs_cycle(ge[G_CYC]), lo = k20(ge[G_LOOSE]), v = 0.35f + 0.65f * k20(ge[G_FORCE]);
+    pl_at -= (float)BLOCK / SR; if (pl_at > 0) return;
+    for (i = 0; i < STRINGS; i++) if (st.on[i] && !ru[i].temp && plucky(st.s[i][S_SOUND])) l[n++] = i;
+    if (!n) { pl_at = 0.2f; return; }
+    if (st.g[G_ORD] == 4) { for (i = 0; i < n; i++) pluck(l[i], v * (1.0f - 0.2f * rnd01())); pl_at = cyc * (1.0f + 0.3f * lo * rng_f(&rn)); return; }
+    if (pl_i >= n) pl_i = 0;
+    i = st.g[G_ORD] == 0 ? (pl_i + 1) % n : st.g[G_ORD] == 2 ? n - 1 - pl_i : st.g[G_ORD] == 3 ? pick_(n) : pl_i;
+    pluck(l[i], v * (1.0f - 0.35f * lo * rnd01())); pl_i++;
+    { const float g = cyc / ((float)n + 0.7f); pl_at = (pl_i >= n && st.g[G_ORD] < 3 ? 1.7f * g : g) * (1.0f + (0.03f + 0.4f * lo) * rng_f(&rn)); }
+}
+/* AUTO: every so often one small thing changes, never the lowest SA. How far is RANGE's */
+static void wander(void)
+{
+    au_at -= (float)BLOCK / SR; if (au_at > 0) return; au_at = secs_long(ge[G_EVERY]) * (0.7f + 0.6f * rnd01());
+    const int i = 1 + pick_(STRINGS - 1); i16 *s = st.s[i]; const float ra = k20(ge[G_RANGE]);
+    if (!st.on[i]) { if (rnd01() < 0.35f + 0.4f * ra && s[S_LEVEL]) { int n = 0; for (int j = 0; j < STRINGS; j++) n += st.on[j]; if (n && n < 5) { st.on[i] = 1; string_on(i); pluck(i, 0.6f); } } return; }
+    switch (pick_(4)) {
+    case 0: s[S_BEAT] = (i16)lim(80 + (int)(14.0f * ra * rng_f(&rn)), 0, 160); break;
+    case 1: s[S_LEVEL] = (i16)lim(s[S_LEVEL] + (int)(8.0f * ra * rng_f(&rn)), 6, 18); break;
+    case 2: s[S_TONE] = (i16)lim(s[S_TONE] + (int)(8.0f * ra * rng_f(&rn)), 4, 18); break;
+    default: if (rnd01() < ra) { const int L = st.g[G_LIMIT]; s[S_RATIO] = KEYS_[L][pick_(KEYS_N[L])]; s[S_BEAT] = 80; } }
+}
+static float lock_[STRINGS];                                  /* LOCK: the beat it still has, going to none */
+static void control(void)
+{
+    const float dt = (float)BLOCK / SR; const u32 g = tick_++ & 15u;
+    now_ += dt; if (now_ > 6000.0f) now_ = 0; shim_ += dt * 0.12f * fm_exp2f(0.22f * ge[G_SHR]); if (shim_ > 6000.0f) shim_ = 0;
+    sway_ += dt / secs_long(20.0f - ge[G_SRATE]); if (sway_ >= 1.0f) sway_ -= 1.0f;
+    for (int i = 0; i < STRINGS; i++) if (st.on[i] && !ru[i].live && !braking) string_on(i);      /* before the plucks: a new string is not plucked yet */
+    if (play_) { plucks(); if (st.g[G_AUTO]) wander(); }
+    if (tm_left > 0 && (tm_left -= dt) <= 0) { for (int i = 0; i < STRINGS; i++) st.on[i] = 0; st.g[G_TIMER] = 0; play_ = 0; }
+    if (braking) { brake_ -= dt / 2.2f; if (brake_ <= 0) { brake_ = 0; braking = 0; play_ = 0; for (int i = 0; i < STRINGS; i++) ru[i].live = 0; delay_purge(&dl); } } else if (brake_ < 1.0f) { brake_ += dt / 1.2f; if (brake_ > 1.0f) brake_ = 1.0f; }
+    for (int i = 0; i < STRINGS; i++) {
+        run_t *r = &ru[i]; const i16 *s = st.s[i]; if (!r->live) continue;
+        const float sw = fm_sinf(6.2832f * (sway_ + k20(ge[G_SSPR]) * (float)i / 6.0f)), sd = k20(ge[G_SDEP]); const int dest = st.g[G_SDEST]; float to, k, lvl;
+        /* its pitch: gliding there in as long as GLIDE says; pure is pure at the end, not nearly */
+        lock_[i] += (0.0f - lock_[i]) * dt * 3.0f / (0.15f + secs_glide(ge[G_LOCK])); if (fm_fabsf(lock_[i]) < 0.012f) lock_[i] = 0;
+        const float pure = pure_hz(s), rd = 1.0f / (float)RAT[s[S_RATIO]].d; to = pure + (beat_set(i) + lock_[i] + (dest == 3 ? 3.0f * sd * sw * APART[i] : 0.0f)) * rd;
+        if (r->f <= 0) r->f = to; k = secs_glide((float)s[S_GLIDE]); k = k <= 0 ? 1.0f : dt * 4.0f / k; if (k > 0.3f) k = 0.3f; r->f += (to - r->f) * k; if (fm_fabsf(to - r->f) < 0.004f) r->f = to; r->df = r->f - pure;
+        { const float b = beat_now(i); r->still = fm_fabsf(b) < 0.02f; if (r->still) { r->turn += ((float)(int)(r->turn + 0.5f) - r->turn) * dt * 2.0f; } else r->turn += b * dt; if (r->turn > 64.0f) r->turn -= 64.0f; if (r->turn < 0) r->turn += 64.0f; }
+        r->t += dt; r->lift -= r->lift * dt * 0.9f; if (s[S_TIME]) { r->mph += 6.2832f * dt / secs_long((float)s[S_TIME]); if (r->mph > 6.2832f) r->mph -= 6.2832f; }
+        { const int up = st.on[i] && (!r->temp || r->held); k = dt * 3.0f / secs_env((float)(up ? s[S_ATT] : s[S_REL])); if (k > 1) k = 1; r->env += ((up ? 1.0f : 0.0f) - r->env) * k; if (!up && r->env < 0.0004f) { r->live = 0; if (r->temp) { st.on[i] = 0; r->temp = 0; } continue; } }
+        lvl = k20((float)s[S_LEVEL]); lvl *= lvl * 1.6f; if (r->temp) lvl *= k20(ge[G_KEYS]) * 1.25f; if (!r->temp) lvl *= r->held ? 1.25f : k20(ge[G_FLOOR]); if (dest == 0) lvl *= 1.0f - 0.85f * sd * (0.5f - 0.5f * sw);
+        if ((mute_ & 1) || ((mute_ & 2) && st.twin[i])) lvl = 0;
+        r->gain += (0.17f * lvl * r->env * (1.0f + r->lift) * brake_ - r->gain) * 0.02f; to = 0.05f * (float)s[S_PAN] + (dest == 2 ? 0.5f * sd * sw : 0.0f); r->pan += ((to < 0 ? 0 : to > 1 ? 1 : to) - r->pan) * 0.01f;
+        const float B = stretch_of(s[S_SOUND]) + 0.00018f * (float)(s[S_STR] * s[S_STR]), f0 = r->f * (0.25f + 0.75f * brake_) , b1 = 1.0f / (1.0f + B);
+        for (u32 h = g; h < HARM; h += 16) {
+            const float n = (float)(h + 1), f = f0 * n * (B > 0 ? fm_sqrtf((1.0f + B * n * n) * b1) : 1.0f); float a = amp(i, (int)h, f); if (dest == 1) a *= fm_expf(-0.00045f * f * sd * (1.0f - sw));
+            for (int e = 0; e < 2; e++) { osc_t *o = &r->o[e][h]; const float w = f > 20000.0f ? 0 : TWO_PI * f * (e ? 1.00016f : 0.99984f) / SR, q = 1.5f - 0.5f * (o->c * o->c + o->s * o->s); o->c *= q; o->s *= q; o->cw = fm_cosf(w); o->sw = fm_sinf(w); o->da = (a - o->a) * (1.0f / (16.0f * (float)BLOCK)); } }
+    }
+}
+/* strings first, first + step, ..: added into L, R (dry), eL, eR and rv (their sends). Two cores can share them */
+static float mix_[5][BLOCK];
+static void strings(int first, int step)
+{
+    for (int i = first; i < STRINGS; i += step) {
+        run_t *r = &ru[i]; float p[2][BLOCK]; if (!r->live) continue;
+        for (int e = 0; e < 2; e++) { float *q = p[e]; for (int j = 0; j < BLOCK; j++) q[j] = 0;
+            for (int h = 0; h < HARM; h++) { osc_t *o = &r->o[e][h]; float c = o->c, s = o->s, a = o->a, x; const float cw = o->cw, sw = o->sw, da = o->da; if (a < 1e-7f && da <= 0) { o->a = 0; continue; }
+                for (int j = 0; j < BLOCK; j++) { q[j] += s * a; a += da; x = c * cw - s * sw; s = c * sw + s * cw; c = x; }
+                o->c = c; o->s = s; o->a = a; } }
+        if (st.s[i][S_AIR] && ge[G_AIR] > 0) for (int j = 0; j < 3; j++) {      /* AIR: noise through its own pitches */
+            const float f = r->f * (j == 0 ? 2.0f : j == 1 ? 4.0f : 7.0f), rr = 0.9984f - 0.0007f * (float)j, co = 2.0f * rr * fm_cosf(TWO_PI * (f > 9000.0f ? 9000.0f : f) / SR), g = 0.0011f * (float)st.s[i][S_AIR] * ge[G_AIR]; float a = r->r1[j], b = r->r2[j];
+            for (int q = 0; q < BLOCK; q++) { const float o = co * a - rr * rr * b + 0.012f * rng_f(&rn); b = a; a = o; p[j & 1][q] += g * o; p[1 - (j & 1)][q] += 0.35f * g * o; } r->r1[j] = a; r->r2[j] = b; }
+        const float l = r->gain * (1.2f - r->pan), q = r->gain * (0.2f + r->pan), es = 0.1f * (float)st.s[i][S_ECHO], rs = 0.1f * (float)st.s[i][S_REV];
+        for (int j = 0; j < BLOCK; j++) { const float a = l * (p[0][j] + 0.3f * p[1][j]), b = q * (p[1][j] + 0.3f * p[0][j]); mix_[0][j] += a; mix_[1][j] += b; mix_[2][j] += es * a; mix_[3][j] += es * b; mix_[4][j] += rs * (a + b); }
+    }
+}
+static float dr_, fb_, mo_;
+static void grind(float *L, float *R)                         /* MOTOR's throb, then DRIVE with a loop round it. Strings in tune thicken; out of tune they growl at the beat */
+{
+    const float hz = hz_motor(ge[G_MRATE]); u32 d1 = 10729u, d2 = 8047u;
+    for (int j = 0; j < BLOCK; j++) {
+        float x = L[j], y = R[j], m, w; dr_ += (k20(ge[G_DRIVE]) - dr_) * 0.0008f; fb_ += (0.55f * k20(ge[G_GFB]) - fb_) * 0.0008f; mo_ += (0.8f * k20(ge[G_MOT]) - mo_) * 0.0008f;
+        mot_ += hz * (1.0f + 0.15f * fm_fabsf(gl_lp[0])) / SR; if (mot_ >= 1.0f) mot_ -= 1.0f; m = mot_ < 0.18f ? mot_ * 5.5556f : 1.0f - (mot_ - 0.18f) * 1.2195f; m = 1.0f - mo_ * (1.0f - m * m); x *= m; y *= m;
+        if (dr_ > 0.002f || fb_ > 0.002f) {
+            const float g = 1.0f + 26.0f * dr_ * dr_, o = 0.42f * dr_, wet = dr_ < 0.12f && fb_ < 0.06f ? 8.0f * (dr_ + 2.0f * fb_) : 1.0f, a = x + fb_ * gl_[1][(gl_w - d1) & 16383u], b = y + fb_ * gl_[0][(gl_w - d2) & 16383u]; float u = tanh_a(a * g * 2.2f + o), v = tanh_a(b * g * 2.2f + o);
+            dc_[0] += 0.0012f * (u - dc_[0]); dc_[1] += 0.0012f * (v - dc_[1]); u -= dc_[0]; v -= dc_[1];
+            gl_lp[0] += 0.17f * (u - gl_lp[0]); gl_lp[1] += 0.17f * (v - gl_lp[1]); gl_hp[0] += 0.012f * (gl_lp[0] - gl_hp[0]); gl_hp[1] += 0.012f * (gl_lp[1] - gl_hp[1]);
+            gl_[0][gl_w & 16383u] = gl_lp[0] - gl_hp[0]; gl_[1][gl_w & 16383u] = gl_lp[1] - gl_hp[1]; gl_w++; w = wet > 1.0f ? 1.0f : wet;
+            const float lv = 0.45f / (1.0f + 1.6f * dr_); x += (u * lv - x) * w; y += (v * lv - y) * w;
+        }
+        L[j] = x; R[j] = y;
+    }
+}
+static float ein_[2][BLOCK], ew_[2][BLOCK], rw_[2][BLOCK];
+static void block(float *L, float *R)
+{
+    memset(mix_, 0, sizeof mix_); memset(ew_, 0, sizeof ew_); memset(rw_, 0, sizeof rw_);
+    dl.p.time = secs_echo(ge[G_ETIME]); dl.p.fb = 0.048f * ge[G_EFB]; dl.p.cutoff = 400.0f * fm_exp2f(0.22f * ge[G_ETONE]); dl.p.wobble = k20(ge[G_EWOB]); dl.p.run = brake_ < 0.02f ? 0.02f : brake_;
+    rv.p.decay = 0.8f * fm_exp2f(0.22f * ge[G_RDEC]); rv.p.size = k20(ge[G_RSIZE]); rv.p.damp = 10000.0f * fm_exp2f(-0.2f * ge[G_RDAMP]); ch.p.mix = k20(ge[G_CHO]);
+    tp.p.wow = k20(ge[G_WARP]); tp.p.flutter = k20(ge[G_JIT]); tp.p.hiss = k20(ge[G_HISS]); tp.p.drive = k20(ge[G_SAT]);
+    control(); strings(0, 1);
+    grind(mix_[0], mix_[1]); chorus_block(&ch, mix_[0], mix_[1], BLOCK);
+    { const float e = 0.085f * ge[G_ECHO], q = dr_ > 0.12f ? 1.0f : dr_ * 8.0f; for (int j = 0; j < BLOCK; j++) { const float a = mix_[2][j] + (0.5f * mix_[0][j] - mix_[2][j]) * q, b = mix_[3][j] + (0.5f * mix_[1][j] - mix_[3][j]) * q; ein_[0][j] = e * a; ein_[1][j] = e * b; mix_[4][j] += (0.5f * (mix_[0][j] + mix_[1][j]) - mix_[4][j]) * q; } }
+    delay_block(&dl, ein_[0], ein_[1], ew_[0], ew_[1], BLOCK);
+    for (int j = 0; j < BLOCK; j++) mix_[4][j] = 0.8f * mix_[4][j] + 0.3f * (ew_[0][j] + ew_[1][j]);
+    reverb_block(&rv, mix_[4], rw_[0], rw_[1], BLOCK);
+    { const float r = 0.075f * ge[G_REVERB], g = 1.9f * k20(ge[G_STR]) * 1.25f; for (int j = 0; j < BLOCK; j++) { L[j] = g * (mix_[0][j] + ew_[0][j] + r * rw_[0][j]); R[j] = g * (mix_[1][j] + ew_[1][j] + r * rw_[1][j]); } }
+    tape_block(&tp, L, R, BLOCK);
+}

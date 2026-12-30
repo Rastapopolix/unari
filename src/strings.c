@@ -2,7 +2,7 @@
  * that moves (amp). Two harmonics of each string are worked out again every block, so all of them every 16 (11 ms), and glide between.
  * Then MOTOR and GRIND over them all, Reel's chorus, echo, reverb and tape. Part of unari.c's unit. */
 typedef struct { float c, s, cw, sw, a, da; } osc_t;
-typedef struct { osc_t o[2][HARM]; float f, df, env, t, hit, gain, pan, lift, turn, mph, r1[3], r2[3]; u8 live, held, temp, still; } run_t;      /* f: where it is now, df: that from pure. live: sounding, or dying away */
+typedef struct { osc_t o[2][HARM]; float f, df, env, t, hit, gain, pan, lift, turn, mph, bp, br, r1[3], r2[3]; u8 live, held, temp, still; } run_t;      /* f: where it is now, df: that from pure. live: sounding, or dying away */
 static run_t ru[STRINGS];
 static float lv_[HARM][5], ph_[HARM], pk_[HARM];             /* powers of a harmonic's number, and where it shimmers from */
 static float ge[G_N];                                        /* the drone's settings as they sound: the macros' push added (panel.c) */
@@ -19,6 +19,7 @@ static float secs_env(float v) { return 0.05f * fm_exp2f(0.42f * v); }        /*
 static float secs_glide(float v) { return v < 0.5f ? 0.0f : 0.12f * fm_exp2f(0.45f * v); }      /* to a minute */
 static float secs_long(float v) { return 3.0f * fm_exp2f(0.3f * v); }          /* 3 s to 3 min */
 static float secs_cycle(float v) { return 1.5f * fm_exp2f(0.17f * v); }        /* 1.5 to 16 s */
+static float secs_breath(float v) { return v < 0.5f ? 0.0f : 2.0f * fm_exp2f(0.2f * v); }      /* 2.3 to 32 s */
 static float secs_echo(float v) { return 0.06f * fm_exp2f(0.22f * v); }        /* 0.06 to 1.3 s */
 static float hz_motor(float v) { return 0.12f * fm_exp2f(0.32f * v); }         /* 0.12 to 10 Hz */
 static const u8 TIMER_[6] = {0, 15, 30, 60, 120, 180};
@@ -48,6 +49,14 @@ static float amp1(const run_t *r, const i16 *s, int k, int h, float f, float m)
     case SARANGI: return 0.56f * lv_[h][3] * fm_expf(f * -0.00036f) * (0.35f + formant(f, 720, 210) + 0.9f * formant(f, 1450, 330) + 0.5f * formant(f, 2700, 480)) * (0.7f + 0.3f * m);
     case BANSURI: return h == 0 ? 0.42f * (0.9f + 0.1f * m) : h == 1 ? 0.13f * m : h == 2 ? 0.07f * m : h < 6 ? 0.02f * m : 0.0f;
     case SHEHNAI: return 0.52f * lv_[h][4] * fm_expf(f * -0.0003f) * (0.3f + 1.1f * formant(f, 1150, 420) + 0.7f * formant(f, 2500, 650)) * (0.85f + 0.15f * m);
+    /* the deep Tibetan voice: a period doubled, so each second overtone is weaker, and the mouth set to bring out the 5th and the 10th, two thirds high above the note */
+    case CHANT: { const float w = 0.5f + 0.5f * fm_sinf(now_ * 0.55f + 0.35f * (float)(r - ru)); return (h & 1 ? 1.0f : 0.68f) * (0.5f * lv_[h][2] * fm_expf(f * -0.0015f) + (0.16f + 0.12f * w) * gauss((n - 5.0f) * 1.5f) + (0.3f - 0.12f * w) * gauss((n - 10.0f) * 1.5f) + 0.05f * gauss((n - 20.0f) * 0.6f)) * (0.8f + 0.2f * m); }
+    /* a man's plain voice on long vowels, o to a and back */
+    case SHOMYO: { const float w = 0.5f + 0.5f * fm_sinf(now_ * 0.42f + 0.5f * (float)(r - ru)); return 0.75f * lv_[h][3] * (formant(f, 400 + 280 * w, 130) + 0.55f * formant(f, 780 + 380 * w, 170) + 0.22f * formant(f, 2600, 300) + 0.1f) * (0.85f + 0.15f * m) * fm_expf(f * -0.0003f); }
+    /* the long horn: dark, and brighter as the breath swells */
+    case HORN: return 0.62f * lv_[h][1] * fm_expf(f * -(0.0042f - 0.0026f * r->br)) * (0.7f + 0.9f * formant(f, 210, 110)) * (0.9f + 0.1f * m);
+    /* the mouth organ: most of it in the 2nd and 4th partials */
+    case SHO: { static const float P[8] = {0.2f, 0.5f, 0.17f, 0.36f, 0.09f, 0.13f, 0.05f, 0.08f}; return h < 8 ? 0.62f * P[h] * (0.9f + 0.1f * m) * fm_expf(f * -0.00012f) : 0.03f * lv_[h][1]; }
     default: return 0.4f * lv_[h][4] * fm_expf(f * -0.0004f) * m * m + 0.8f * lv_[h][4] * r->hit * fm_expf(-t * (0.4f + 0.03f * n) - f * 0.0002f);
     }
     (void)s;
@@ -67,9 +76,14 @@ static float amp(int i, int h, float f)
     x = 0.1f * (float)(s[S_ODD] - 10); if (h && x > 0 && (h & 1)) a *= 1.0f - x; if (h && x < 0 && !(h & 1)) a *= 1.0f + x;
     return a > 1.5f ? 1.5f : a;
 }
+static int breathes(int k) { return k >= CHANT && k <= SHO; }
+/* a breath, p from 0 to 1 through it: in quickly, held, let go, and a gap. The mouth organ sounds breathing in and out, so it only dips between, and swells */
+static float breath_(int k, float p) { const float e = p < 0.5f ? p : 1.0f - p; if (k == SHO) { const float d = e * 9.0f; return (0.34f + 0.66f * (d > 1 ? 1.0f : d * d * (3 - 2 * d))) * (0.7f + 0.3f * p); } if (p > 0.93f) return 0; { float q = p < 0.12f ? p / 0.12f : p > 0.78f ? (0.93f - p) / 0.15f : 1.0f; return q * q * (3 - 2 * q); } }
+/* and what shomyo's voice does on it: up into the note from under it, and near the end a slow shake, as cents of its pitch. The tuning underneath is not touched */
+static float yuri_(float p, float secs) { const float a = p < 0.14f ? (0.14f - p) / 0.14f : 0, b = p > 0.5f && p < 0.93f ? (p - 0.5f) * 2.3f : 0; return -110.0f * a * a + 26.0f * b * fm_sinf(6.2832f * 2.6f * (p - 0.5f) * secs); }
 static int plucky(int k) { return k == TANPURA || (k >= BOWL && k <= SANTOOR); }
 static void pluck(int i, float v) { ru[i].t = 0; ru[i].hit = v; if (!plucky(st.s[i][S_SOUND])) ru[i].lift = 0.8f * v; }
-static void string_on(int i) { run_t *r = &ru[i]; if (!r->live) { memset(r->o, 0, sizeof r->o); for (int e = 0; e < 2; e++) for (int h = 0; h < HARM; h++) r->o[e][h].c = r->o[e][h].cw = 1; r->env = 0; r->f = 0; r->t = 99; r->hit = 0; r->live = 1; r->pan = 0.05f * (float)st.s[i][S_PAN]; } }
+static void string_on(int i) { run_t *r = &ru[i]; if (!r->live) { memset(r->o, 0, sizeof r->o); for (int e = 0; e < 2; e++) for (int h = 0; h < HARM; h++) r->o[e][h].c = r->o[e][h].cw = 1; r->env = 0; r->f = 0; r->t = 99; r->hit = 0; r->live = 1; r->br = 1; r->bp = st.s[i][S_SOUND] == SHO ? 0 : 0.37f * (float)i - (float)(int)(0.37f * (float)i); r->pan = 0.05f * (float)st.s[i][S_PAN]; } }
 static void sound_init(void)
 {
     for (int h = 0; h < HARM; h++) { const float n = (float)(h + 1); lv_[h][0] = 1.0f / n; lv_[h][1] = fm_powf(n, -0.85f); lv_[h][2] = fm_powf(n, -0.8f); lv_[h][3] = fm_powf(n, -0.6f); lv_[h][4] = fm_powf(n, -0.55f);
@@ -123,10 +137,11 @@ static void control(void)
         { const float b = beat_now(i); r->still = fm_fabsf(b) < 0.02f; if (r->still) { r->turn += ((float)(int)(r->turn + 0.5f) - r->turn) * dt * 2.0f; } else r->turn += b * dt; if (r->turn > 64.0f) r->turn -= 64.0f; if (r->turn < 0) r->turn += 64.0f; }
         r->t += dt; r->lift -= r->lift * dt * 0.9f; if (s[S_TIME]) { r->mph += 6.2832f * dt / secs_long((float)s[S_TIME]); if (r->mph > 6.2832f) r->mph -= 6.2832f; }
         { const int up = st.on[i] && (!r->temp || r->held); k = dt * 3.0f / secs_env((float)(up ? s[S_ATT] : s[S_REL])); if (k > 1) k = 1; r->env += ((up ? 1.0f : 0.0f) - r->env) * k; if (!up && r->env < 0.0004f) { r->live = 0; if (r->temp) { st.on[i] = 0; r->temp = 0; } continue; } }
-        lvl = k20((float)s[S_LEVEL]); lvl *= lvl * 1.6f; if (r->temp) lvl *= k20(ge[G_KEYS]) * 1.25f; if (!r->temp) lvl *= r->held ? 1.25f : k20(ge[G_FLOOR]); if (dest == 0) lvl *= 1.0f - 0.85f * sd * (0.5f - 0.5f * sw);
+        float cents = 0; if (breathes(s[S_SOUND]) && st.g[G_BREATH]) { const float T = secs_breath(ge[G_BREATH]) * (s[S_SOUND] == SHO || r->temp ? 1.0f : 1.0f + 0.07f * APART[i]); r->bp += dt / T; if (r->bp >= 1.0f) r->bp -= 1.0f; r->br = breath_(s[S_SOUND], r->bp); if (s[S_SOUND] == SHOMYO) cents = yuri_(r->bp, T); } else r->br = 1.0f;
+        lvl = k20((float)s[S_LEVEL]); lvl *= lvl * 1.6f * r->br; if (r->temp) lvl *= k20(ge[G_KEYS]) * 1.25f; if (!r->temp) lvl *= r->held ? 1.25f : k20(ge[G_FLOOR]); if (dest == 0) lvl *= 1.0f - 0.85f * sd * (0.5f - 0.5f * sw);
         if ((mute_ & 1) || ((mute_ & 2) && st.twin[i])) lvl = 0;
         r->gain += (0.17f * lvl * r->env * (1.0f + r->lift) * brake_ - r->gain) * 0.02f; to = 0.05f * (float)s[S_PAN] + (dest == 2 ? 0.5f * sd * sw : 0.0f); r->pan += ((to < 0 ? 0 : to > 1 ? 1 : to) - r->pan) * 0.01f;
-        const float B = stretch_of(s[S_SOUND]) + 0.00018f * (float)(s[S_STR] * s[S_STR]), f0 = r->f * (0.25f + 0.75f * brake_) , b1 = 1.0f / (1.0f + B);
+        const float B = stretch_of(s[S_SOUND]) + 0.00018f * (float)(s[S_STR] * s[S_STR]), f0 = r->f * (0.25f + 0.75f * brake_) * (cents != 0 ? fm_exp2f(cents / 1200.0f) : 1.0f), b1 = 1.0f / (1.0f + B);
         for (u32 h = g; h < HARM; h += 16) {
             const float n = (float)(h + 1), f = f0 * n * (B > 0 ? fm_sqrtf((1.0f + B * n * n) * b1) : 1.0f); float a = amp(i, (int)h, f); if (dest == 1) a *= fm_expf(-0.00045f * f * sd * (1.0f - sw));
             for (int e = 0; e < 2; e++) { osc_t *o = &r->o[e][h]; const float w = f > 20000.0f ? 0 : TWO_PI * f * (e ? 1.00016f : 0.99984f) / SR, q = 1.5f - 0.5f * (o->c * o->c + o->s * o->s); o->c *= q; o->s *= q; o->cw = fm_cosf(w); o->sw = fm_sinf(w); o->da = (a - o->a) * (1.0f / (16.0f * (float)BLOCK)); } }

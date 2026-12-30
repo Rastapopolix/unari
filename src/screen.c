@@ -39,8 +39,8 @@ static void value_text(char *o, int code, int v)              /* code: a setting
     case F_MIN: if (!v) cat(o, "OFF"); else if (v < 3) { cati(o, TIMER_[v]); cat(o, "M"); } else { cati(o, TIMER_[v] / 60); cat(o, "H"); } break;
     case F_HZ: { const int t = (int)(hz_motor(f) * 10.0f + 0.5f); cati(o, t / 10); cat(o, "."); cati(o, t % 10); cat(o, "HZ"); break; }
     default:
-        if ((code == 100 + S_GLIDE || code == G_MEEND) && !v) cat(o, "OFF"); else if (code == 100 + S_TIME && !v) cat(o, "HOLD");
-        else secs(o, code == G_SRATE ? secs_long(20.0f - f) : code == G_ETIME ? secs_echo(f) : code == G_RDEC ? 0.8f * fm_exp2f(0.22f * f) : code == G_CYC ? secs_cycle(f) : code == G_EVERY || code == 100 + S_TIME ? secs_long(f) : code == G_LOCK ? 0.15f + secs_glide(f) : code == 100 + S_GLIDE || code == G_MEEND ? secs_glide(f) : secs_env(f));
+        if ((code == 100 + S_GLIDE || code == G_MEEND || code == G_BREATH) && !v) cat(o, "OFF"); else if (code == 100 + S_TIME && !v) cat(o, "HOLD");
+        else secs(o, code == G_SRATE ? secs_long(20.0f - f) : code == G_ETIME ? secs_echo(f) : code == G_RDEC ? 0.8f * fm_exp2f(0.22f * f) : code == G_CYC ? secs_cycle(f) : code == G_BREATH ? secs_breath(f) : code == G_EVERY || code == 100 + S_TIME ? secs_long(f) : code == G_LOCK ? 0.15f + secs_glide(f) : code == 100 + S_GLIDE || code == G_MEEND ? secs_glide(f) : secs_env(f));
     }
 }
 /* ---- the rosette ----

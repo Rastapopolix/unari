@@ -3,15 +3,15 @@
 enum { STRINGS = 6, HARM = 32 };
 enum { G_BEATS, G_TONE, G_ECHO, G_REVERB, G_STR, G_AIR, G_KEYS, G_SRATE, G_SDEP, G_SDEST, G_SSPR, G_SHR, G_SHD, G_ETIME, G_EFB, G_ETONE, G_EWOB, G_RDEC, G_RSIZE, G_RDAMP, G_CHO,
        G_WARP, G_JIT, G_HISS, G_SAT, G_DRIVE, G_GFB, G_MOT, G_MRATE, G_CYC, G_ORD, G_LOOSE, G_FORCE, G_AUTO, G_EVERY, G_RANGE, G_TIMER, G_KMODE, G_LIMIT, G_SA, G_FINE, G_TUNING,
-       G_NAMES, G_FLOOR, G_LOCK, G_PITCH, G_RAGA, G_LEAD, G_MEEND, G_N, G_N1 = G_RAGA };      /* G_N1: how many the first browser version had */
+       G_NAMES, G_FLOOR, G_LOCK, G_PITCH, G_RAGA, G_LEAD, G_MEEND, G_BREATH, G_N, G_N1 = G_RAGA, G_N2 = G_BREATH };      /* G_N1, G_N2: how many the first two browser versions had */
 enum { S_RATIO, S_BEAT, S_OCT, S_LEVEL, S_PAN, S_ECHO, S_REV, S_GLIDE, S_SOUND, S_TONE, S_ATT, S_REL, S_LOW, S_HIGH, S_ODD, S_STR, S_BUZZ, S_HGT, S_FALL, S_AIR, S_TO, S_AMT, S_TIME, S_N };
-enum { TANPURA, REED, BOW, VOICE, SINE, BOWL, METAL, SITAR, SAROD, VEENA, SANTOOR, SARANGI, BANSURI, SHEHNAI, SOUNDS };
+enum { TANPURA, REED, BOW, VOICE, SINE, BOWL, METAL, SITAR, SAROD, VEENA, SANTOOR, SARANGI, BANSURI, SHEHNAI, CHANT, SHOMYO, HORN, SHO, SOUNDS };
 enum { F_PCT, F_OFF, F_MID, F_WORD, F_BEAT, F_RATIO, F_OCT, F_SEC, F_HZ, F_NOTE, F_CENT, F_MIN, F_RAGA };   /* how a value reads */
 typedef struct { const char *name, *lab; i16 max, def; u8 f; const char *const *w; } par_t;
 #define W(...) (const char *const[]){__VA_ARGS__}
-static const char *const SOUND_[SOUNDS] = {"TANPURA", "REED", "BOW", "VOICE", "SINE", "BOWL", "METAL", "SITAR", "SAROD", "VEENA", "SANTOOR", "SARANGI", "BANSURI", "SHEHNAI"};
-static const char *const LEAD_[SOUNDS + 1] = {"AS IS", "TANPURA", "REED", "BOW", "VOICE", "SINE", "BOWL", "METAL", "SITAR", "SAROD", "VEENA", "SANTOOR", "SARANGI", "BANSURI", "SHEHNAI"};
-enum { RAGAS = 24 };
+static const char *const SOUND_[SOUNDS] = {"TANPURA", "REED", "BOW", "VOICE", "SINE", "BOWL", "METAL", "SITAR", "SAROD", "VEENA", "SANTOOR", "SARANGI", "BANSURI", "SHEHNAI", "CHANT", "SHOMYO", "HORN", "SHO"};
+static const char *const LEAD_[SOUNDS + 1] = {"AS IS", "TANPURA", "REED", "BOW", "VOICE", "SINE", "BOWL", "METAL", "SITAR", "SAROD", "VEENA", "SANTOOR", "SARANGI", "BANSURI", "SHEHNAI", "CHANT", "SHOMYO", "HORN", "SHO"};
+enum { RAGAS = 28, INDIAN = 24 };
 static const par_t GP[G_N] = {
     [G_BEATS] = {"BEATS", "BEAT", 20, 0, F_OFF, 0}, [G_TONE] = {"DRONE TONE", "TONE", 20, 10, F_MID, 0}, [G_ECHO] = {"ECHO", "ECHO", 20, 6, F_PCT, 0}, [G_REVERB] = {"REVERB", "REVB", 20, 9, F_PCT, 0},
     [G_STR] = {"STRINGS LEVEL", "STRG", 20, 16, F_PCT, 0}, [G_AIR] = {"AIR LEVEL", "AIR", 20, 10, F_PCT, 0}, [G_KEYS] = {"KEYS LEVEL", "KEYS", 20, 16, F_PCT, 0},
@@ -24,8 +24,8 @@ static const par_t GP[G_N] = {
     [G_CYC] = {"CYCLE", "CYCL", 20, 8, F_SEC, 0}, [G_ORD] = {"ORDER", "ORDR", 5, 0, F_WORD, W("ROUND", "UP", "DOWN", "RAND", "ALL", "STRUM")}, [G_LOOSE] = {"LOOSE", "LOOS", 20, 6, F_PCT, 0}, [G_FORCE] = {"FORCE", "FRCE", 20, 15, F_PCT, 0},
     [G_AUTO] = {"AUTO", "AUTO", 1, 0, F_WORD, W("OFF", "ON")}, [G_EVERY] = {"EVERY", "EVRY", 20, 8, F_SEC, 0}, [G_RANGE] = {"RANGE", "RNGE", 20, 8, F_PCT, 0}, [G_TIMER] = {"TIMER", "TIMR", 5, 0, F_MIN, 0},
     [G_KMODE] = {"KEYS MODE", "MODE", 1, 0, F_WORD, W("ADD", "PLAY")}, [G_LIMIT] = {"LIMIT", "LIMT", 2, 1, F_WORD, W("3", "5", "7")}, [G_SA] = {"SA", "SA", 24, 12, F_NOTE, 0}, [G_FINE] = {"SA FINE", "FINE", 100, 50, F_CENT, 0},
-    [G_TUNING] = {"TUNING", "TUNE", 5, 0, F_WORD, W("OWN", "PA", "MA", "NI", "SA", "RAGA")}, [G_NAMES] = {"NAMES", "NAME", 1, 0, F_WORD, W("3/2", "PA")}, [G_FLOOR] = {"FLOOR", "FLOR", 20, 20, F_PCT, 0}, [G_LOCK] = {"LOCK TIME", "LOCK", 20, 9, F_SEC, 0},
-    [G_PITCH] = {"PITCH", "PTCH", 48, 24, F_MID, 0}, [G_RAGA] = {"RAGA", "RAGA", RAGAS, 0, F_RAGA, 0}, [G_LEAD] = {"KEYS SOUND", "SND", SOUNDS, 0, F_WORD, LEAD_}, [G_MEEND] = {"MEEND", "MEND", 20, 5, F_SEC, 0}};
+    [G_TUNING] = {"TUNING", "TUNE", 5, 0, F_WORD, W("OWN", "PA", "MA", "NI", "SA", "SCALE")}, [G_NAMES] = {"NAMES", "NAME", 1, 0, F_WORD, W("3/2", "PA")}, [G_FLOOR] = {"FLOOR", "FLOR", 20, 20, F_PCT, 0}, [G_LOCK] = {"LOCK TIME", "LOCK", 20, 9, F_SEC, 0},
+    [G_PITCH] = {"PITCH", "PTCH", 48, 24, F_MID, 0}, [G_RAGA] = {"SCALE", "SCAL", RAGAS, 0, F_RAGA, 0}, [G_LEAD] = {"KEYS SOUND", "SND", SOUNDS, 0, F_WORD, LEAD_}, [G_MEEND] = {"MEEND", "MEND", 20, 5, F_SEC, 0}, [G_BREATH] = {"BREATH", "BRTH", 20, 12, F_SEC, 0}};
 static const par_t SP[S_N] = {
     [S_RATIO] = {"RATIO", "RATO", 18, 0, F_RATIO, 0}, [S_BEAT] = {"BEAT", "BEAT", 160, 80, F_BEAT, 0}, [S_OCT] = {"OCTAVE", "OCT", 4, 2, F_OCT, 0}, [S_LEVEL] = {"STRING LEVEL", "LEVL", 20, 15, F_PCT, 0},
     [S_PAN] = {"PAN", "PAN", 20, 10, F_MID, 0}, [S_ECHO] = {"ECHO SEND", "ECHO", 20, 10, F_PCT, 0}, [S_REV] = {"REVERB SEND", "REVB", 20, 10, F_PCT, 0}, [S_GLIDE] = {"GLIDE", "GLID", 20, 6, F_SEC, 0},
@@ -53,7 +53,9 @@ static const struct { const char *name, *lab, *say; u8 n[7], c, first; } RAGA[RA
     {"BHUPALI", "BHUP", "S R G P D", N5(n_S, n_R, n_G, n_P, n_D), R_PA}, {"DURGA", "DRGA", "S R m P D", N5(n_S, n_R, n_m, n_P, n_D), R_PA}, {"MALKAUNS", "MALK", "S g m d n", N5(n_S, n_g, n_m, n_d, n_n), R_MA}, {"HANSADHWANI", "HANS", "S R G P N", N5(n_S, n_R, n_G, n_P, n_N), R_PA},
     {"SHIVRANJANI", "SHIV", "S R g P D", N5(n_S, n_R, n_g, n_P, n_D), R_PA}, {"MEGH", "MEGH", "S R m P n", N5(n_S, n_R, n_m, n_P, n_n), R_PA}, {"CHANDRAKAUNS", "CHAN", "S g m d N", N5(n_S, n_g, n_m, n_d, n_N), R_MA}, {"KIRWANI", "KIRW", "S R g m P d N", N7(n_S, n_R, n_g, n_m, n_P, n_d, n_N), R_PA},
     {"CHARUKESHI", "CHAR", "S R G m P d n", N7(n_S, n_R, n_G, n_m, n_P, n_d, n_n), R_PA}, {"MADHUVANTI", "MADH", "S R g M P D N", N7(n_S, n_R, n_g, n_M, n_P, n_D, n_N), R_PA}, {"AHIR BHAIRAV", "AHIR", "S r G m P D n", N7(n_S, n_r, n_G, n_m, n_P, n_D, n_n), R_PA}, {"LALIT", "LALT", "S r G m M d N", N7(n_S, n_r, n_G, n_m, n_M, n_d, n_N), R_MA},
-    {"BAIRAGI", "BAIR", "S r m P n", N5(n_S, n_r, n_m, n_P, n_n), R_PA}, {"GUJARI TODI", "GUJR", "S r g M d N", N6(n_S, n_r, n_g, n_M, n_d, n_N), R_NI}};
+    {"BAIRAGI", "BAIR", "S r m P n", N5(n_S, n_r, n_m, n_P, n_n), R_PA}, {"GUJARI TODI", "GUJR", "S r g M d N", N6(n_S, n_r, n_g, n_M, n_d, n_N), R_NI},
+    /* Japan's: ritsu and ryo are shomyo's own */
+    {"RITSU", "RITS", "S R m P D", N5(n_S, n_R, n_m, n_P, n_D), R_PA}, {"RYO", "RYO", "S R G P D", N5(n_S, n_R, n_G, n_P, n_D), R_PA}, {"MIYAKOBUSHI", "MIYA", "S r m P d", N5(n_S, n_r, n_m, n_P, n_d), R_PA}, {"IWATO", "IWAT", "S r m M n", N5(n_S, n_r, n_m, n_M, n_n), R_MA}};
 #undef N7
 #undef N6
 #undef N5
@@ -85,7 +87,12 @@ static const made_t MADE[] = {
     {"MALKNS", TAN(R_MA), {{G_RAGA, 13}, {G_TUNING, 5}, {G_LEAD, 1 + SARANGI}, {G_NAMES, 1}, {G_MEEND, 10}}},
     {"MARWA", TAN(R_NI), {{G_RAGA, 8}, {G_TUNING, 5}, {G_LEAD, 1 + SAROD}, {G_NAMES, 1}, {G_MEEND, 8}}},
     {"SHEHNAI", {{R_SA, 0, 0, SHEHNAI, 14, 10}, {R_PA, -1, 0, SHEHNAI, 11, 6}, {R_SA, 0, 6, SHEHNAI, 11, 14}, {R_SA, -1, 0, REED, 13, 10}, NO, NO}, {{G_RAGA, 1}, {G_LEAD, 1 + SHEHNAI}, {G_NAMES, 1}, {G_REVERB, 8}, {G_ECHO, 0}, {G_MEEND, 8}}},
-    {"MANDAL", {{R_SA, -1, 0, SANTOOR, 14, 6}, {R_SA, 0, 0, SANTOOR, 14, 8}, {n_R, 0, 0, SANTOOR, 14, 11}, {R_GA, 0, 0, SANTOOR, 14, 13}, {R_PA, 0, 0, SANTOOR, 14, 15}, NO}, {{G_ORD, 5}, {G_CYC, 12}, {G_RAGA, 11}, {G_LEAD, 1 + SANTOOR}, {G_REVERB, 12}, {G_NAMES, 1}}}};
+    {"MANDAL", {{R_SA, -1, 0, SANTOOR, 14, 6}, {R_SA, 0, 0, SANTOOR, 14, 8}, {n_R, 0, 0, SANTOOR, 14, 11}, {R_GA, 0, 0, SANTOOR, 14, 13}, {R_PA, 0, 0, SANTOOR, 14, 15}, NO}, {{G_ORD, 5}, {G_CYC, 12}, {G_RAGA, 11}, {G_LEAD, 1 + SANTOOR}, {G_REVERB, 12}, {G_NAMES, 1}}},
+    /* a Tibetan assembly, its long horns; a Japanese one with its bowl, and the court's mouth organ, a cluster in its manner */
+    {"MONKS", {{R_SA, -1, 0, CHANT, 16, 10}, {R_SA, -1, 3, CHANT, 15, 4}, {R_SA, -1, -5, CHANT, 15, 16}, {R_SA, -1, 8, CHANT, 13, 7}, {R_SA, 0, 0, BOWL, 9, 13}, NO}, {{G_REVERB, 11}, {G_ECHO, 0}, {G_LEAD, 1 + CHANT}, {G_CYC, 20}}},
+    {"HORNS", {{R_SA, -2, 0, HORN, 17, 5}, {R_SA, -2, 7, HORN, 16, 15}, {R_SA, -1, 0, HORN, 11, 10}, {R_SA, -1, 4, CHANT, 12, 10}, NO, NO}, {{G_REVERB, 14}, {G_ECHO, 3}, {G_LEAD, 1 + SHEHNAI}, {G_BREATH, 15}}},
+    {"SHOMYO", {{R_SA, -1, 0, SHOMYO, 16, 10}, {R_SA, -1, 5, SHOMYO, 14, 4}, {R_SA, -1, -8, SHOMYO, 14, 16}, {R_PA, -2, 0, SHOMYO, 12, 8}, {R_SA, 1, 0, BOWL, 8, 13}, NO}, {{G_REVERB, 13}, {G_ECHO, 0}, {G_RAGA, 25}, {G_LEAD, 1 + SHOMYO}, {G_MEEND, 10}, {G_CYC, 20}}},
+    {"SHO", {{R_SA, 1, 0, SHO, 14, 10}, {n_R, 1, 0, SHO, 13, 6}, {n_G, 1, 0, SHO, 12, 14}, {R_PA, 1, 0, SHO, 13, 4}, {n_D, 1, 0, SHO, 11, 16}, NO}, {{G_REVERB, 12}, {G_ECHO, 0}, {G_RAGA, 26}, {G_LEAD, 1 + SHOMYO}, {G_MEEND, 10}, {G_BREATH, 10}}}};
 #undef NO
 enum { MADES = sizeof MADE / sizeof *MADE, SLOTS = 7 };
 static void string_new(drone_t *d, int i) { for (int k = 0; k < S_N; k++) d->s[i][k] = SP[k].def; d->on[i] = d->twin[i] = 0; }

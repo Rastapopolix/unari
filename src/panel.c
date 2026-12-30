@@ -9,9 +9,9 @@ static const struct { const char *name; u8 b; i16 k[4]; } PAGE[PAGES] = {
     [P_DRONE] = {"DRONE", B_HOME, {G_BEATS, G_TONE, G_ECHO, G_REVERB}}, [P_MIX] = {"MIX", B_HOME, {G_STR, G_AIR, G_KEYS, NONE}}, [P_MIXAD] = {"MIX A-D", B_HOME, {X_LEVEL, X_LEVEL + 1, X_LEVEL + 2, X_LEVEL + 3}}, [P_MIXEF] = {"MIX E-F", B_HOME, {X_LEVEL + 4, X_LEVEL + 5, NONE, NONE}},
     [P_STRING] = {"STRING", B_ARP, {S(S_RATIO), S(S_BEAT), S(S_OCT), S(S_LEVEL)}}, [P_STRING2] = {"STRING 2", B_ARP, {S(S_PAN), S(S_ECHO), S(S_REV), S(S_GLIDE)}},
     [P_VOICE] = {"VOICE", B_EDIT, {S(S_SOUND), S(S_TONE), S(S_ATT), S(S_REL)}}, [P_HARM] = {"HARMONICS", B_EDIT, {S(S_LOW), S(S_HIGH), S(S_ODD), S(S_STR)}}, [P_BUZZ] = {"BUZZ", B_EDIT, {S(S_BUZZ), S(S_HGT), S(S_FALL), S(S_AIR)}},
-    [P_MORPH] = {"MORPH", B_ENV, {S(S_TO), S(S_AMT), S(S_TIME), NONE}}, [P_SWAY] = {"SWAY", B_LFO, {G_SRATE, G_SDEP, G_SDEST, G_SSPR}}, [P_SHIM] = {"SHIMMER", B_LFO, {G_SHR, G_SHD, NONE, NONE}},
+    [P_MORPH] = {"MORPH", B_ENV, {S(S_TO), S(S_AMT), S(S_TIME), G_BREATH}}, [P_SWAY] = {"SWAY", B_LFO, {G_SRATE, G_SDEP, G_SDEST, G_SSPR}}, [P_SHIM] = {"SHIMMER", B_LFO, {G_SHR, G_SHD, NONE, NONE}},
     [P_ECHO] = {"ECHO", B_FX, {G_ETIME, G_EFB, G_ETONE, G_EWOB}}, [P_SPACE] = {"SPACE", B_FX, {G_RDEC, G_RSIZE, G_RDAMP, G_CHO}}, [P_TAPE] = {"TAPE", B_FX, {G_WARP, G_JIT, G_HISS, G_SAT}}, [P_GRIND] = {"GRIND", B_FX, {G_DRIVE, G_GFB, G_MOT, G_MRATE}},
-    [P_PLUCK] = {"PLUCK", B_SEQ, {G_CYC, G_ORD, G_LOOSE, G_FORCE}}, [P_AUTO] = {"AUTO", B_SEQ, {G_AUTO, G_EVERY, G_RANGE, G_TIMER}}, [P_KEYS] = {"KEYS", B_SEL, {G_KMODE, G_LIMIT, G_SA, G_FINE}}, [P_RAGA] = {"RAGA", B_SEL, {G_RAGA, G_TUNING, G_NAMES, NONE}}, [P_KEYS2] = {"KEYS 2", B_SEL, {G_LEAD, G_MEEND, G_FLOOR, G_LOCK}},
+    [P_PLUCK] = {"PLUCK", B_SEQ, {G_CYC, G_ORD, G_LOOSE, G_FORCE}}, [P_AUTO] = {"AUTO", B_SEQ, {G_AUTO, G_EVERY, G_RANGE, G_TIMER}}, [P_KEYS] = {"KEYS", B_SEL, {G_KMODE, G_LIMIT, G_SA, G_FINE}}, [P_RAGA] = {"SCALE", B_SEL, {G_RAGA, G_TUNING, G_NAMES, NONE}}, [P_KEYS2] = {"KEYS 2", B_SEL, {G_LEAD, G_MEEND, G_FLOOR, G_LOCK}},
     [P_ABOUT] = {"ABOUT", B_GLO, {NONE, NONE, NONE, NONE}}, [P_PRESETS] = {"PRESETS", B_SAVE, {X_SLOT, X_LOAD, X_SAVE, NONE}}};
 #undef S
 static u8 page_, back_ = P_DRONE, last_[14] = {P_ECHO, P_KEYS, P_MORPH, P_SWAY, P_VOICE, P_ABOUT, P_DRONE, P_PRESETS, P_STRING, P_PLUCK}, down_[14], used_[14], keyd_[27], rec_, stay_ = 0;      /* stay_: PAGE TIME */
@@ -41,7 +41,7 @@ static void turn(int code, int d)
     if (code == 100 + S_SOUND) { sound_set(&st, sel_, n); pluck(sel_, 0.8f); return; }
     if (code == G_RAGA) {                                     /* a raga's own tanpura: when strings A to D are one, as they come, they follow it */
         int t = 1; for (int i = 0; i < 4; i++) t &= st.on[i] && st.s[i][S_SOUND] == TANPURA && (i == 1 || st.s[i][S_RATIO] == R_SA);
-        if (!*v) { st.g[G_NAMES] = 1; if (t && st.g[G_TUNING] < 5) st.g[G_TUNING] = 5; }
+        if (!*v && n) { if (n <= INDIAN) st.g[G_NAMES] = 1; if (t && st.g[G_TUNING] < 5) st.g[G_TUNING] = 5; }
         *v = (i16)n; if (st.g[G_TUNING] == 5) tuned(5); return; }
     *v = (i16)n; if (code == G_TUNING) tuned(n); if (code == G_TIMER) tm_left = 60.0f * TIMER_[n]; if (code == G_PITCH) un_key = -9;
 }
@@ -71,11 +71,11 @@ static void white(int k, int d)
         if (st.g[G_FLOOR] < 20) { sel_ = (u8)i; ru[i].held = 1; temp_[k] = (u8)(i + 1); pluck(i, 0.8f); return; }      /* FLOOR down: the keys lift strings, and ERASE takes them off */
         keep_old(-1); st.on[i] = 0; sel_ = (u8)i; return; }
     if (st.g[G_KMODE] == 1) { int was = -1; for (i = 0; i < STRINGS; i++) if (st.on[i] && ru[i].temp) was = i;      /* one voice that slides (MEEND), or the oldest gives way */
-        if (was >= 0 && (st.g[G_MEEND] || free_string() < 0)) { const int legato = ru[was].held && st.g[G_MEEND]; st.s[was][S_RATIO] = (i16)r; st.s[was][S_OCT] = (i16)o; if (!legato) { ru[was].f = 0; pluck(was, 0.85f); } ru[was].held = 1; temp_[k] = (u8)(was + 1); return; } }
+        if (was >= 0 && (st.g[G_MEEND] || free_string() < 0)) { const int legato = ru[was].held && st.g[G_MEEND]; st.s[was][S_RATIO] = (i16)r; st.s[was][S_OCT] = (i16)o; if (!legato) { ru[was].f = 0; ru[was].bp = 0; pluck(was, 0.85f); } ru[was].held = 1; temp_[k] = (u8)(was + 1); return; } }
     i = free_string(); if (i < 0) { say("NO STRING"); return; }
     if (st.g[G_KMODE] == 0) keep_old(-1);
     { i16 like[S_N]; for (int q = 0; q < S_N; q++) like[q] = st.s[sel_][q]; if (ru[i].live) { ru[i].f = 0; } put_string(i, like); }
-    st.s[i][S_RATIO] = (i16)r; st.s[i][S_OCT] = (i16)o; st.twin[i] = 0; ru[i].f = 0; pluck(i, 0.8f); ru[i].held = 1; ru[i].temp = st.g[G_KMODE] == 1; if (ru[i].temp) { if (st.g[G_LEAD]) sound_set(&st, i, st.g[G_LEAD] - 1); st.s[i][S_GLIDE] = st.g[G_MEEND]; st.s[i][S_PAN] = 10; if (plucky(st.s[i][S_SOUND])) st.s[i][S_ATT] = 0; else if (st.s[i][S_ATT] > 4) st.s[i][S_ATT] = 4; } temp_[k] = (u8)(i + 1); if (!ru[i].temp) sel_ = (u8)i;
+    st.s[i][S_RATIO] = (i16)r; st.s[i][S_OCT] = (i16)o; st.twin[i] = 0; ru[i].f = 0; ru[i].bp = 0; pluck(i, 0.8f); ru[i].held = 1; ru[i].temp = st.g[G_KMODE] == 1; if (ru[i].temp) { if (st.g[G_LEAD]) sound_set(&st, i, st.g[G_LEAD] - 1); st.s[i][S_GLIDE] = st.g[G_MEEND]; st.s[i][S_PAN] = 10; if (plucky(st.s[i][S_SOUND])) st.s[i][S_ATT] = 0; else if (st.s[i][S_ATT] > 4) st.s[i][S_ATT] = 4; } temp_[k] = (u8)(i + 1); if (!ru[i].temp) sel_ = (u8)i;
 }
 static void help_for(const char *t, const char *s) { h_t = t; h_s = s; t_card = t_; used_[B_UP] = 1; }
 static void black_key(int n, int d)
@@ -134,7 +134,7 @@ static float dial_of(int code) { if (code == X_SLOT) return (float)slot_ / (floa
 static const char *lab_of(int code) { static const char *const L[6] = {"A", "B", "C", "D", "E", "F"}; return code == NONE ? "" : code == X_SLOT ? "SLOT" : code == X_LOAD ? "LOAD" : code == X_SAVE ? "SAVE" : code >= X_LEVEL ? L[code - X_LEVEL] : par(code)->lab; }
 static void val_of(char *o, int code) { o[0] = 0; if (code == X_SLOT) { if (slot_ < SLOTS) cati(o, slot_ + 1); else { o[0] = (char)('A' + slot_ - SLOTS); o[1] = 0; } } else if (code >= X_SLOT) cat(o, code == X_SAVE && t_ - t_save < 1.5f ? "SURE" : "TURN"); else value_text(o, code >= X_LEVEL ? 100 + S_LEVEL : code, *place(code)); }
 static int is_list(int code) { return code != NONE && (code >= X_SLOT || (code < X_LEVEL && (par(code)->f == F_WORD || par(code)->f == F_RATIO || par(code)->f == F_NOTE || par(code)->f == F_MIN || par(code)->f == F_RAGA))); }
-static void shorten(char *o) { static const char *const W_[][2] = {{"TANPURA", "TANP"}, {"VOICE", "VOIC"}, {"METAL", "METL"}, {"LEVEL", "LEVL"}, {"BEATS", "BEAT"}, {"ROUND", "RND"}, {"SITAR", "SITR"}, {"SAROD", "SARD"}, {"VEENA", "VEEN"}, {"SANTOOR", "SANT"}, {"SARANGI", "SRNG"}, {"BANSURI", "BANS"}, {"SHEHNAI", "SHEH"}, {"STRUM", "STRM"}, {"AS IS", "ASIS"}, {"16/15", "16/15"}, {"45/32", "45/32"}}; for (u32 i = 0; i < sizeof W_ / sizeof *W_; i++) { const char *a = W_[i][0]; int k = 0; while (a[k] && a[k] == o[k]) k++; if (!a[k] && !o[k]) { o[0] = 0; cat(o, W_[i][1]); return; } } }
+static void shorten(char *o) { static const char *const W_[][2] = {{"TANPURA", "TANP"}, {"VOICE", "VOIC"}, {"METAL", "METL"}, {"LEVEL", "LEVL"}, {"BEATS", "BEAT"}, {"ROUND", "RND"}, {"SITAR", "SITR"}, {"SAROD", "SARD"}, {"VEENA", "VEEN"}, {"SANTOOR", "SANT"}, {"SARANGI", "SRNG"}, {"BANSURI", "BANS"}, {"SHEHNAI", "SHEH"}, {"STRUM", "STRM"}, {"AS IS", "ASIS"}, {"CHANT", "CHNT"}, {"SHOMYO", "SHMY"}, {"SCALE", "SCAL"}, {"16/15", "16/15"}, {"45/32", "45/32"}}; for (u32 i = 0; i < sizeof W_ / sizeof *W_; i++) { const char *a = W_[i][0]; int k = 0; while (a[k] && a[k] == o[k]) k++; if (!a[k] && !o[k]) { o[0] = 0; cat(o, W_[i][1]); return; } } }
 static void head(void)
 {
     const int c = sel_ + 1; const char l[2] = {(char)('A' + sel_), 0}, *s = SOUND_[st.s[sel_][S_SOUND]]; const int sw = 6 * slen(s), tw = 6 * slen(PAGE[page_].name); u8 p[8]; const int n = pages_of(PAGE[page_].b, p); int at = 0; for (int i = 0; i < n; i++) if (p[i] == page_) at = i;
@@ -225,13 +225,16 @@ EXPORT(mix) const float *mix(int n)                           /* n: a multiple o
 static struct { u8 mark[4], used[SLOTS], look, day, stay; drone_t d[SLOTS]; } keep_;
 EXPORT(save_buf) void *save_buf(void) { return &keep_; }
 EXPORT(save_size) int save_size(void) { return (int)sizeof keep_; }
-EXPORT(save_due) int save_due(void) { if (!due_) return 0; due_ = 0; memcpy(keep_.mark, "UN2", 4); memcpy(keep_.used, slot_used, SLOTS); keep_.look = look_; keep_.day = day_; keep_.stay = stay_; for (int i = 0; i < SLOTS; i++) keep_.d[i] = slots_[i]; return 1; }
+EXPORT(save_due) int save_due(void) { if (!due_) return 0; due_ = 0; memcpy(keep_.mark, "UN3", 4); memcpy(keep_.used, slot_used, SLOTS); keep_.look = look_; keep_.day = day_; keep_.stay = stay_; for (int i = 0; i < SLOTS; i++) keep_.d[i] = slots_[i]; return 1; }
 static int sane(const drone_t *d) { for (int k = 0; k < G_N; k++) if (d->g[k] < 0 || d->g[k] > GP[k].max) return 0; for (int i = 0; i < STRINGS; i++) { if (d->on[i] > 1 || d->twin[i] > 1) return 0; for (int k = 0; k < S_N; k++) if (d->s[i][k] < 0 || d->s[i][k] > SP[k].max) return 0; } return 1; }
-/* what the first browser version kept: the same, with three settings fewer in each drone */
-typedef struct { i16 g[G_N1], s[STRINGS][S_N]; u8 on[STRINGS], twin[STRINGS]; } drone1_t;
-static void from_1(void) { static struct { u8 mark[4], used[SLOTS], look, day, stay; drone1_t d[SLOTS]; } o; memcpy(&o, &keep_, sizeof o); memcpy(keep_.mark, "UN2", 4);
-    for (int i = 0; i < SLOTS; i++) { drone_t *d = &keep_.d[i]; drone_clear(d); for (int k = 0; k < G_N1; k++) d->g[k] = o.d[i].g[k]; memcpy(d->s, o.d[i].s, sizeof d->s); memcpy(d->on, o.d[i].on, STRINGS); memcpy(d->twin, o.d[i].twin, STRINGS); } }
-EXPORT(save_open) int save_open(void) { if (keep_.mark[0] == 'U' && keep_.mark[1] == 'N' && keep_.mark[2] == '1') from_1(); if (keep_.mark[0] != 'U' || keep_.mark[1] != 'N' || keep_.mark[2] != '2') return 0; for (int i = 0; i < SLOTS; i++) if (keep_.used[i] == 1 && sane(&keep_.d[i])) { slots_[i] = keep_.d[i]; slot_used[i] = 1; } look_ = (u8)(keep_.look % LOOKS); day_ = keep_.day == 1; return 1; }
+/* what the browser versions before this kept (UN1, UN2): the same, each drone with fewer settings. Opened, each new setting is as it comes */
+static void from_older(int gs)
+{
+    static u8 o[sizeof keep_]; const u8 *p = o + ((const u8 *)keep_.d - (const u8 *)&keep_); memcpy(o, &keep_, sizeof o);
+    for (int i = 0; i < SLOTS; i++) { drone_t *d = &keep_.d[i]; drone_clear(d); memcpy(d->g, p, (u32)gs * 2); p += gs * 2; memcpy(d->s, p, sizeof d->s); p += sizeof d->s; memcpy(d->on, p, STRINGS); p += STRINGS; memcpy(d->twin, p, STRINGS); p += STRINGS; }
+    keep_.mark[2] = '3';
+}
+EXPORT(save_open) int save_open(void) { if (keep_.mark[0] == 'U' && keep_.mark[1] == 'N') { if (keep_.mark[2] == '1') from_older(G_N1); else if (keep_.mark[2] == '2') from_older(G_N2); } if (keep_.mark[0] != 'U' || keep_.mark[1] != 'N' || keep_.mark[2] != '3') return 0; for (int i = 0; i < SLOTS; i++) if (keep_.used[i] == 1 && sane(&keep_.d[i])) { slots_[i] = keep_.d[i]; slot_used[i] = 1; } look_ = (u8)(keep_.look % LOOKS); day_ = keep_.day == 1; return 1; }
 EXPORT(init) void init(void) { sound_init(); drone_clear(&st); drone_made(&st, 0); for (int i = 0; i < STRINGS; i++) { ru[i].t = 99; ru[i].f = 0; } slot_ = SLOTS; has_old = 0; for (int k = 0; k < G_N; k++) ge[k] = (float)st.g[k]; }
 EXPORT(probe) float probe(int w, int i) { switch (w) { case 0: return ru[i].f; case 1: return beat_now(i); case 2: return st.on[i]; case 3: return ru[i].still; case 4: return sel_; case 5: return page_; case 6: return st.g[i]; case 7: return st.s[sel_][i]; case 8: return play_; case 9: return sa_hz(); case 10: return PAGES; case 11: return (float)petals(i); case 12: return MADES; default: return 0; } }
 EXPORT(show) void show(int p) { go(lim(p, 0, PAGES - 1)); }

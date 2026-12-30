@@ -1,3 +1,5 @@
+<img src="web/img/logo.svg" width="96" height="96" alt="">
+
 # Unari
 
 A drone you play by tuning it, for the M-VAVE FM-1. **[Play it in the browser](https://rastapopolix.github.io/unari/).**
@@ -23,7 +25,7 @@ OCT+ held explains anything you touch.
 
 ## Credits
 
-By Theo Dainis, made with Claude. GPL-3.0-only. The echo, reverb, chorus and tape are [Reel](https://github.com/Rastapopolix/reel)'s, and so is the screen's frame; the typeface, the
+By Theo Dainis, made with Claude. GPL-3.0-only. The echo, reverb, chorus and tape are [Reel](https://github.com/Rastapopolix/reel)'s, and so is the screen's frame; the typeface, the logo's statue, the
 maths and the palettes are [Tessera](https://github.com/Rastapopolix/tessera)'s, which grew from [Melodee](https://github.com/keremimo/melodee) by keremimo and Felucca by Leo Kuroshita (Hügelton Instruments).
 
 Ideas, no code: the norns scripts dronecaster, sines and eggs, SOMA's Lyra-8, the Dream House of La Monte Young and Marian Zazeela, and Jung Hee Choi's Tonecycle. The jivari's falling band of overtones is described by

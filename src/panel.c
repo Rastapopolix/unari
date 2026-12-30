@@ -2,7 +2,7 @@
  * The host calls btn(b, down), key_(k, down), enc(role, steps), panel(seconds), lights(), mix(frames).
  * Buttons: FX SEL ENV LFO EDIT GLO HOME SAVE ARP SEQ PLAY REC OCT- OCT+. Roles: SELECT ALGORITHM PRESETS KNOB 1 .. 4. Key 0 is F3 */
 enum { B_FX, B_SEL, B_ENV, B_LFO, B_EDIT, B_GLO, B_HOME, B_SAVE, B_ARP, B_SEQ, B_PLAY, B_REC, B_DN, B_UP };
-enum { P_DRONE, P_MIX, P_MIXAD, P_MIXEF, P_STRING, P_STRING2, P_VOICE, P_HARM, P_BUZZ, P_MORPH, P_SWAY, P_SHIM, P_ECHO, P_SPACE, P_TAPE, P_GRIND, P_PLUCK, P_AUTO, P_KEYS, P_RAGA, P_KEYS2, P_ABOUT, P_PRESETS, PAGES };
+enum { P_DRONE, P_MIX, P_MIXAD, P_MIXEF, P_STRING, P_STRING2, P_VOICE, P_HARM, P_BUZZ, P_MORPH, P_SWAY, P_SHIM, P_ECHO, P_SPACE, P_TAPE, P_GRIND, P_PLUCK, P_AUTO, P_KEYS, P_RAGA, P_KEYS2, P_LAND, P_ABOUT, P_WHO, P_PRESETS, PAGES };
 enum { X_LEVEL = 200, X_SLOT = 210, X_LOAD, X_SAVE, NONE = -1 };
 #define S(k) (100 + (k))
 static const struct { const char *name; u8 b; i16 k[4]; } PAGE[PAGES] = {
@@ -12,9 +12,9 @@ static const struct { const char *name; u8 b; i16 k[4]; } PAGE[PAGES] = {
     [P_MORPH] = {"MORPH", B_ENV, {S(S_TO), S(S_AMT), S(S_TIME), G_BREATH}}, [P_SWAY] = {"SWAY", B_LFO, {G_SRATE, G_SDEP, G_SDEST, G_SSPR}}, [P_SHIM] = {"SHIMMER", B_LFO, {G_SHR, G_SHD, NONE, NONE}},
     [P_ECHO] = {"ECHO", B_FX, {G_ETIME, G_EFB, G_ETONE, G_EWOB}}, [P_SPACE] = {"SPACE", B_FX, {G_RDEC, G_RSIZE, G_RDAMP, G_CHO}}, [P_TAPE] = {"TAPE", B_FX, {G_WARP, G_JIT, G_HISS, G_SAT}}, [P_GRIND] = {"GRIND", B_FX, {G_DRIVE, G_GFB, G_MOT, G_MRATE}},
     [P_PLUCK] = {"PLUCK", B_SEQ, {G_CYC, G_ORD, G_LOOSE, G_FORCE}}, [P_AUTO] = {"AUTO", B_SEQ, {G_AUTO, G_EVERY, G_RANGE, G_TIMER}}, [P_KEYS] = {"KEYS", B_SEL, {G_KMODE, G_LIMIT, G_SA, G_FINE}}, [P_RAGA] = {"SCALE", B_SEL, {G_RAGA, G_TUNING, G_NAMES, NONE}}, [P_KEYS2] = {"KEYS 2", B_SEL, {G_LEAD, G_MEEND, G_FLOOR, G_LOCK}},
-    [P_ABOUT] = {"ABOUT", B_GLO, {NONE, NONE, NONE, NONE}}, [P_PRESETS] = {"PRESETS", B_SAVE, {X_SLOT, X_LOAD, X_SAVE, NONE}}};
+    [P_LAND] = {"LANDSCAPE", B_GLO, {G_BEATS, G_TONE, G_ECHO, G_REVERB}}, [P_ABOUT] = {"ABOUT", B_GLO, {NONE, NONE, NONE, NONE}}, [P_WHO] = {"THE MARK", B_GLO, {NONE, NONE, NONE, NONE}}, [P_PRESETS] = {"PRESETS", B_SAVE, {X_SLOT, X_LOAD, X_SAVE, NONE}}};
 #undef S
-static u8 page_, back_ = P_DRONE, last_[14] = {P_ECHO, P_KEYS, P_MORPH, P_SWAY, P_VOICE, P_ABOUT, P_DRONE, P_PRESETS, P_STRING, P_PLUCK}, down_[14], used_[14], keyd_[27], rec_, stay_ = 0;      /* stay_: PAGE TIME */
+static u8 page_, back_ = P_DRONE, last_[14] = {P_ECHO, P_KEYS, P_MORPH, P_SWAY, P_VOICE, P_LAND, P_DRONE, P_PRESETS, P_STRING, P_PLUCK}, down_[14], used_[14], keyd_[27], rec_, stay_ = 0;      /* stay_: PAGE TIME */
 static signed char oct_; static float t_, t_knob = -99, t_page = -99, t_word = -99, t_alone = -99, t_down[14], t_save = -99, t_card = -99, t_init = -99; static int mark_, slot_ = SLOTS; static char word_[12];
 static drone_t old_; static u8 has_old, slot_used[SLOTS], due_; static drone_t slots_[SLOTS]; static int un_key = -9; static float t_un = -99;
 static const char *h_t, *h_s;                                 /* the help card, while OCT+ is held */
@@ -109,7 +109,7 @@ EXPORT(btn) void btn(int b, int d)
         case B_PLAY: if (braking) { braking = 0; break; } play_ ^= 1; pl_at = 0; pl_i = 0; au_at = 6; break;
         case B_REC: rec_ ^= 1; say(rec_ ? "REC" : "REC OFF"); break;
         case B_SAVE: case B_DN: case B_UP: break;
-        default: if (PAGE[page_].b != b) { go(last_[b]); used_[b] = 1; } else if (!home() && t_ - t_page > page_time()) { t_page = t_; used_[b] = 1; } }
+        default: if (PAGE[page_].b != b) { go(last_[b]); used_[b] = 1; } else if (!home() && b != B_GLO && t_ - t_page > page_time()) { t_page = t_; used_[b] = 1; } }
     else if (was) {
         if (b == B_SAVE) { if (!used_[b] && t_ - t_down[b] < 0.5f) { if (page_ == P_PRESETS) go(back_); else { back_ = page_; go(P_PRESETS); } } }
         else if (b == B_DN || b == B_UP) { if (!used_[b] && t_ - t_down[b] < 0.4f) { oct_ = (signed char)lim(oct_ + (b == B_UP ? 1 : -1), -2, 2); { char o[8] = "OCT "; if (oct_ > 0) cat(o, "+"); cati(o, oct_); say(o); } } h_t = 0; }
@@ -127,6 +127,7 @@ EXPORT(enc) void enc(int r, int d)
     if (r == 0) { u8 l[8]; const int n = pages_of(PAGE[page_].b, l); for (int i = 0; i < n; i++) if (l[i] == page_) { go(l[lim(i + (d > 0 ? 1 : -1), 0, n - 1)]); break; } }
     else if (r == 1) { sel_ = (u8)((sel_ + (d > 0 ? 1 : STRINGS - 1)) % STRINGS); t_alone = t_; if (!home()) t_page = t_; }
     else if (r == 2) { keep_old(100 + S_SOUND + 300 * sel_); sound_set(&st, sel_, lim(st.s[sel_][S_SOUND] + (d > 0 ? 1 : -1), 0, SOUNDS - 1)); pluck(sel_, 0.8f); t_alone = t_; if (!home()) t_page = t_; }
+    else if (page_ == P_ABOUT || page_ == P_WHO) { if (r == 3) go(d > 0 ? P_WHO : P_ABOUT); }
     else knob(r - 3, d);
 }
 /* ---- the screen ---- */
@@ -189,16 +190,19 @@ static void menu(int b)
     for (int i = 0; i < 4; i++) { const int code = PAGE[page_].k[i]; if (code == NONE) continue; char v[14]; val_of(v, code); text(63, 15 + 23 * i, lab_of(code), c + 8); right(119, 24 + 23 * i, v, c); }
     box(0, 109, N, 1, c); cent(112, "LET GO: OPEN", c);
 }
-static const char *const HP[PAGES] = {[P_DRONE] = "THE STRINGS AS PETALS. A STRING THAT BEATS TURNS. IN TUNE IT STANDS STILL. A WHITE KEY ADDS ONE, PLAY PLUCKS THEM.", [P_ABOUT] = "WHICH BUILD THIS IS.", [P_PRESETS] = "TURN TO A DRONE, THEN LOAD. YOUR SA STAYS."};
+#include "land.c"
+static const char *const HP[PAGES] = {[P_DRONE] = "THE STRINGS AS PETALS. A STRING THAT BEATS TURNS. IN TUNE IT STANDS STILL. A WHITE KEY ADDS ONE, PLAY PLUCKS THEM.", [P_LAND] = "THE STRINGS LIE ON THE WATER. EACH SWELLS AS IT BEATS AND IS FLAT IN TUNE. ALL IN TUNE: THE STAR.", [P_ABOUT] = "WHICH BUILD THIS IS. KNOB 1: THE MAKER'S MARK.", [P_WHO] = "THE MAKER'S MARK. STILL STRINGS SOUND WHERE THEY PASS THROUGH THE OX.", [P_PRESETS] = "TURN TO A DRONE, THEN LOAD. YOUR SA STAYS."};
 EXPORT(panel) const u8 *panel(float dt)
 {
-    t_ += dt; memset(px, 0, sizeof px);
-    if (!home() && t_ - t_page > page_time() && page_ != P_ABOUT && page_ != P_PRESETS && menu_on() < 0) { page_ = last_[B_HOME]; mark_ = 0; }
+    t_ += dt; memset(px, 0, sizeof px); own_ink = 0;
+    if (!home() && t_ - t_page > page_time() && PAGE[page_].b != B_GLO && page_ != P_PRESETS && menu_on() < 0) { page_ = last_[B_HOME]; mark_ = 0; }
     const int m = menu_on();
     if (down_[B_UP] && !down_[B_SAVE] && (h_t || t_ - t_down[B_UP] > 0.4f)) { used_[B_UP] = 1; if (h_t) card(h_t, h_s, 0); else { card(PAGE[page_].name, HP[page_] ? HP[page_] : "TURN A KNOB, OR PRESS A BUTTON OR A KEY, TO READ WHAT IT DOES. NOTHING CHANGES UNTIL YOU LET GO.", 0); } }
     else if (down_[B_SAVE] && !used_[B_SAVE] && t_ - t_down[B_SAVE] > 0.5f) card("SAVE AND", H_SAVE, 0);
-    else if (m >= 0 && m != B_GLO) { used_[m] = 1; menu(m); }
+    else if (m >= 0) { used_[m] = 1; menu(m); }
     else if (page_ == P_ABOUT) card("UNARI", UN_BUILD "\nBY THEO DAINIS\nMADE WITH CLAUDE\nTHE FAMILY OF\nTESSERA\nGPL-3.0", 0);
+    else if (page_ == P_LAND) { land_page(dt); own_ink = 1; }
+    else if (page_ == P_WHO) { mark_page(); own_ink = 1; }
     else if (home() || mac_on >= 0) deck(t_ - t_alone < 2.5f);
     else { head(); if (page_ == P_PRESETS) { presets(); box(0, 109, N, 1, sel_ + 1); cent(112, t_ - t_word < 1.4f ? word_ : slot_ >= SLOTS ? "BUILT IN" : "YOURS", sel_ + 1); } else { if (!sn_ok) figure(1), memset(px, 0, sizeof px), head(); picture(); foot(); } }
     return px;

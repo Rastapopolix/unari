@@ -12,6 +12,7 @@ A drone you play by tuning it, for the M-VAVE FM-1. **[Play it in the browser](h
 - **Scales** in pure ratios: the ten thaats, fourteen ragas more, and four from Japan. One sets the white keys, RATIO, AUTO and the tanpura's first string. For a raga that is its notes; the way it moves is the player's.
 - **Play over the drone**: MODE on PLAY, a sound for the keys, and MEEND, the slide from one held key to the next.
 - **Twenty-two drones to start from**, Indian, ambient and industrial. GRIND puts all the strings through one drive: in tune it is thick and calm, out of tune it growls at the beat.
+- **A landscape** (GLO), after Tessera's: a figure under a tree by still water. The strings lie on the water, swell as they beat and go flat in tune. When all are pure the star comes out.
 - No sequencer, no loops, no steps. PLAY only plucks the strings that are plucked.
 
 OCT+ held explains anything you touch.

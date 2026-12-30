@@ -41,11 +41,18 @@ static float amp1(const run_t *r, const i16 *s, int k, int h, float f, float m)
     case VOICE: return 0.62f * lv_[h][3] * (formant(f, 520 + 140 * fm_sinf(now_ * 0.19f + r->pan), 160) + 0.6f * formant(f, 1000 + 260 * fm_sinf(now_ * 0.13f), 200) + 0.2f * formant(f, 2650, 330) + 0.12f) * (0.8f + 0.2f * m) * fm_expf(f * -0.00025f);
     case SINE: return h == 0 ? 0.55f : h == 1 ? 0.13f * m : h == 2 ? 0.07f * m : 0.0f;
     case BOWL: return (h == 0 ? 0.16f : 0.05f * lv_[h][2] * m) + (h < 9 ? 0.9f * lv_[h][2] * r->hit * fm_expf(-t * (0.11f + 0.09f * n)) : 0.0f);
+    case SITAR: return t > 30.0f ? 0.0f : 0.8f * lv_[h][1] * pk_[h] * fm_expf(-t * (0.34f + 0.006f * n * n));
+    case SAROD: return t > 15.0f ? 0.0f : 0.98f * lv_[h][2] * pk_[h] * (1.0f + 0.6f * formant(f, 330, 160)) * fm_expf(-t * (0.95f + 0.09f * n) - f * 0.00012f);
+    case VEENA: return t > 30.0f ? 0.0f : 0.95f * lv_[h][0] * pk_[h] * (1.0f + 0.4f * formant(f, 260, 120)) * fm_expf(-t * (0.26f + 0.014f * n * n));
+    case SANTOOR: return t > 12.0f ? 0.0f : 0.8f * lv_[h][2] * (h < 9 ? 1.0f : 0.4f) * fm_expf(-t * (0.75f + 0.1f * n) - f * 0.0001f) * (0.7f + 0.3f * m);
+    case SARANGI: return 0.56f * lv_[h][3] * fm_expf(f * -0.00036f) * (0.35f + formant(f, 720, 210) + 0.9f * formant(f, 1450, 330) + 0.5f * formant(f, 2700, 480)) * (0.7f + 0.3f * m);
+    case BANSURI: return h == 0 ? 0.42f * (0.9f + 0.1f * m) : h == 1 ? 0.13f * m : h == 2 ? 0.07f * m : h < 6 ? 0.02f * m : 0.0f;
+    case SHEHNAI: return 0.52f * lv_[h][4] * fm_expf(f * -0.0003f) * (0.3f + 1.1f * formant(f, 1150, 420) + 0.7f * formant(f, 2500, 650)) * (0.85f + 0.15f * m);
     default: return 0.4f * lv_[h][4] * fm_expf(f * -0.0004f) * m * m + 0.8f * lv_[h][4] * r->hit * fm_expf(-t * (0.4f + 0.03f * n) - f * 0.0002f);
     }
     (void)s;
 }
-static float stretch_of(int k) { return k == BOWL ? 0.055f : k == METAL ? 0.021f : 0.0f; }
+static float stretch_of(int k) { return k == SANTOOR ? 0.0003f : k == BOWL ? 0.055f : k == METAL ? 0.021f : 0.0f; }
 static float amp(int i, int h, float f)
 {
     run_t *r = &ru[i]; const i16 *s = st.s[i]; const float n = (float)(h + 1), dep = 0.076f * ge[G_SHD], m = 1.0f - dep * (0.5f + 0.5f * fm_sinf(shim_ * (0.6f + 0.09f * n) + ph_[h] + (float)i)); float a, x;
@@ -53,14 +60,14 @@ static float amp(int i, int h, float f)
     a = amp1(r, s, s[S_SOUND], h, f, m);
     if (s[S_AMT] && s[S_TO] != s[S_SOUND]) { x = k20((float)s[S_AMT]); if (s[S_TIME]) x *= 0.5f - 0.5f * fm_cosf(r->mph); a += (amp1(r, s, s[S_TO], h, f, m) - a) * x; }
     if (s[S_BUZZ]) {                                          /* the jivari: a band of overtones that starts high and comes down as the string dies. On a sound that is held it goes up and down slowly */
-        const int pl = s[S_SOUND] == TANPURA; const float top = 4.0f + 1.4f * (float)s[S_HGT], c = 4.5f + top * (pl ? fm_expf(-r->t / (0.4f + 0.16f * (float)s[S_FALL])) : 0.5f + 0.5f * fm_sinf(now_ * 6.2832f / secs_long((float)s[S_FALL]) + (float)i));
+        const int pl = s[S_SOUND] == TANPURA || s[S_SOUND] == SITAR || s[S_SOUND] == VEENA; const float top = 4.0f + 1.4f * (float)s[S_HGT], c = 4.5f + top * (pl ? fm_expf(-r->t / (0.4f + 0.16f * (float)s[S_FALL])) : 0.5f + 0.5f * fm_sinf(now_ * 6.2832f / secs_long((float)s[S_FALL]) + (float)i));
         x = gauss((n - c) / (2.2f + 0.12f * c)) * k20((float)s[S_BUZZ]); a += pl ? (r->t > 40.0f ? 0.0f : 0.36f * x * fm_expf(-0.22f * r->t) * (0.75f + 0.25f * m)) : 0.09f * x; }
     a *= fm_expf(f * -0.00055f * (fm_exp2f(0.33f * (float)(12 - s[S_TONE]) + 0.3f * (10.0f - ge[G_TONE])) - 1.0f) * (s[S_TONE] < 12 || ge[G_TONE] < 10.0f ? 1.0f : 0.4f));
     if (h < 2) a *= k20((float)s[S_LOW]) * 2.0f; else if (h > 5) a *= k20((float)s[S_HIGH]) * k20((float)s[S_HIGH]) * 4.0f;
     x = 0.1f * (float)(s[S_ODD] - 10); if (h && x > 0 && (h & 1)) a *= 1.0f - x; if (h && x < 0 && !(h & 1)) a *= 1.0f + x;
     return a > 1.5f ? 1.5f : a;
 }
-static int plucky(int k) { return k == TANPURA || k == BOWL || k == METAL; }
+static int plucky(int k) { return k == TANPURA || (k >= BOWL && k <= SANTOOR); }
 static void pluck(int i, float v) { ru[i].t = 0; ru[i].hit = v; if (!plucky(st.s[i][S_SOUND])) ru[i].lift = 0.8f * v; }
 static void string_on(int i) { run_t *r = &ru[i]; if (!r->live) { memset(r->o, 0, sizeof r->o); for (int e = 0; e < 2; e++) for (int h = 0; h < HARM; h++) r->o[e][h].c = r->o[e][h].cw = 1; r->env = 0; r->f = 0; r->t = 99; r->hit = 0; r->live = 1; r->pan = 0.05f * (float)st.s[i][S_PAN]; } }
 static void sound_init(void)
@@ -76,6 +83,8 @@ static void plucks(void)
     pl_at -= (float)BLOCK / SR; if (pl_at > 0) return;
     for (i = 0; i < STRINGS; i++) if (st.on[i] && !ru[i].temp && plucky(st.s[i][S_SOUND])) l[n++] = i;
     if (!n) { pl_at = 0.2f; return; }
+    if (st.g[G_ORD] == 5) {                                   /* STRUM: a hand across them all, as a swarmandal is played, then a rest */
+        if (pl_i >= n) pl_i = 0; pluck(l[pl_i], v * (0.7f + 0.3f * rnd01())); pl_i++; pl_at = pl_i >= n ? cyc * (1.0f + 0.4f * lo * rng_f(&rn)) : 0.07f + 0.09f * lo * rnd01(); return; }
     if (st.g[G_ORD] == 4) { for (i = 0; i < n; i++) pluck(l[i], v * (1.0f - 0.2f * rnd01())); pl_at = cyc * (1.0f + 0.3f * lo * rng_f(&rn)); return; }
     if (pl_i >= n) pl_i = 0;
     i = st.g[G_ORD] == 0 ? (pl_i + 1) % n : st.g[G_ORD] == 2 ? n - 1 - pl_i : st.g[G_ORD] == 3 ? pick_(n) : pl_i;
@@ -92,7 +101,7 @@ static void wander(void)
     case 0: s[S_BEAT] = (i16)lim(80 + (int)(14.0f * ra * rng_f(&rn)), 0, 160); break;
     case 1: s[S_LEVEL] = (i16)lim(s[S_LEVEL] + (int)(8.0f * ra * rng_f(&rn)), 6, 18); break;
     case 2: s[S_TONE] = (i16)lim(s[S_TONE] + (int)(8.0f * ra * rng_f(&rn)), 4, 18); break;
-    default: if (rnd01() < ra) { const int L = st.g[G_LIMIT]; s[S_RATIO] = KEYS_[L][pick_(KEYS_N[L])]; s[S_BEAT] = 80; } }
+    default: if (rnd01() < ra) { const u8 *o; const int c = notes_(&o); s[S_RATIO] = o[pick_(c)]; s[S_BEAT] = 80; } }
 }
 static float lock_[STRINGS];                                  /* LOCK: the beat it still has, going to none */
 static void control(void)

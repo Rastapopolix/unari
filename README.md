@@ -8,8 +8,10 @@ A drone you play by tuning it, for the M-VAVE FM-1. **[Play it in the browser](h
 
 - **Six strings**, each tuned to SA by a pure ratio. BEAT pulls one out of tune, in beats a second. Turn it until the beating stops, or press LOCK.
 - **The screen is the tuning.** A string is a chain of petals: it turns while it beats and stands still when it is locked. Alone, it shows the lace of its overtones.
-- **Seven sounds**, all one bank of 32 harmonics, so any can turn into any other: tanpura, reed, bow, voice, sine, bowl, metal.
-- **Twelve drones to start from**, Indian, ambient and industrial. GRIND puts all the strings through one drive: in tune it is thick and calm, out of tune it growls at the beat.
+- **Fourteen sounds**, all one bank of 32 harmonics, so any can turn into any other: tanpura, reed (a harmonium or shruti box), bow, voice, sine, bowl, metal, and sketches of a sitar, sarod, veena, santoor, sarangi, bansuri and shehnai.
+- **Ragas**: the ten thaats and fourteen more, as notes in pure ratios. One sets the white keys, RATIO, AUTO and the tanpura's first string. It gives a raga's notes; the way it moves is the player's.
+- **Play over the drone**: MODE on PLAY, a sound for the keys, and MEEND, the slide from one held key to the next.
+- **Eighteen drones to start from**, Indian, ambient and industrial. GRIND puts all the strings through one drive: in tune it is thick and calm, out of tune it growls at the beat.
 - No sequencer, no loops, no steps. PLAY only plucks the strings that are plucked.
 
 OCT+ held explains anything you touch.

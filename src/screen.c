@@ -29,17 +29,18 @@ static void value_text(char *o, int code, int v)              /* code: a setting
     case F_OFF: if (!v) { cat(o, "OFF"); break; } /* fall through */
     case F_PCT: cati(o, v * 5); cat(o, "%"); break;
     case F_MID: { const int m = v - p->max / 2; if (m > 0) cat(o, "+"); cati(o, m); break; }
-    case F_WORD: cat(o, code == 100 + S_SOUND || code == 100 + S_TO ? SOUND_[v] : p->w[v]); break;
+    case F_WORD: cat(o, code == 100 + S_SOUND || code == 100 + S_TO ? SOUND_[v] : code == G_LEAD ? LEAD_[v] : p->w[v]); break;
     case F_BEAT: if (v == 80) cat(o, "PURE"); else beat_text(o, 0.1f * (float)(v - 80)); break;
     case F_RATIO: ratio_text(o, v); break;
+    case F_RAGA: cat(o, v ? RAGA[v - 1].lab : "OFF"); break;
     case F_OCT: if (v > 2) cat(o, "+"); cati(o, v - 2); break;
     case F_NOTE: { static const char *const M[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"}; cat(o, M[v % 12]); cati(o, 2 + v / 12); break; }
     case F_CENT: if (v > 50) cat(o, "+"); cati(o, v - 50); cat(o, "C"); break;
     case F_MIN: if (!v) cat(o, "OFF"); else if (v < 3) { cati(o, TIMER_[v]); cat(o, "M"); } else { cati(o, TIMER_[v] / 60); cat(o, "H"); } break;
     case F_HZ: { const int t = (int)(hz_motor(f) * 10.0f + 0.5f); cati(o, t / 10); cat(o, "."); cati(o, t % 10); cat(o, "HZ"); break; }
     default:
-        if (code == 100 + S_GLIDE && !v) cat(o, "OFF"); else if (code == 100 + S_TIME && !v) cat(o, "HOLD");
-        else secs(o, code == G_SRATE ? secs_long(20.0f - f) : code == G_ETIME ? secs_echo(f) : code == G_RDEC ? 0.8f * fm_exp2f(0.22f * f) : code == G_CYC ? secs_cycle(f) : code == G_EVERY || code == 100 + S_TIME ? secs_long(f) : code == G_LOCK ? 0.15f + secs_glide(f) : code == 100 + S_GLIDE ? secs_glide(f) : secs_env(f));
+        if ((code == 100 + S_GLIDE || code == G_MEEND) && !v) cat(o, "OFF"); else if (code == 100 + S_TIME && !v) cat(o, "HOLD");
+        else secs(o, code == G_SRATE ? secs_long(20.0f - f) : code == G_ETIME ? secs_echo(f) : code == G_RDEC ? 0.8f * fm_exp2f(0.22f * f) : code == G_CYC ? secs_cycle(f) : code == G_EVERY || code == 100 + S_TIME ? secs_long(f) : code == G_LOCK ? 0.15f + secs_glide(f) : code == 100 + S_GLIDE || code == G_MEEND ? secs_glide(f) : secs_env(f));
     }
 }
 /* ---- the rosette ----

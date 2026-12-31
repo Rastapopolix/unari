@@ -2,7 +2,7 @@
  * The host calls btn(b, down), key_(k, down), enc(role, steps), panel(seconds), lights(), mix(frames).
  * Buttons: FX SEL ENV LFO EDIT GLO HOME SAVE ARP SEQ PLAY REC OCT- OCT+. Roles: SELECT ALGORITHM PRESETS KNOB 1 .. 4. Key 0 is F3 */
 enum { B_FX, B_SEL, B_ENV, B_LFO, B_EDIT, B_GLO, B_HOME, B_SAVE, B_ARP, B_SEQ, B_PLAY, B_REC, B_DN, B_UP };
-enum { P_DRONE, P_MIX, P_MIXAD, P_MIXEF, P_STRING, P_STRING2, P_VOICE, P_HARM, P_BUZZ, P_MORPH, P_SWAY, P_SHIM, P_ECHO, P_SPACE, P_TAPE, P_GRIND, P_PLUCK, P_AUTO, P_KEYS, P_RAGA, P_KEYS2, P_LAND, P_JF, P_CROW, P_MIDI, P_USB, P_ABOUT, P_WHO, P_BOOK, P_PRESETS, P_FILTER, P_KA, P_KA2, P_KB, P_KB2, P_ANS, P_TIDE, P_JRNY, PAGES };      /* (in any order: a button's own come in this one) */
+enum { P_DRONE, P_MIX, P_MIXAD, P_MIXEF, P_STRING, P_STRING2, P_VOICE, P_HARM, P_BUZZ, P_MORPH, P_SWAY, P_SHIM, P_ECHO, P_SPACE, P_TAPE, P_GRIND, P_PLUCK, P_AUTO, P_KEYS, P_RAGA, P_KEYS2, P_LAND, P_JF, P_CROW, P_MIDI, P_USB, P_ABOUT, P_WHO, P_BOOK, P_PRESETS, P_FILTER, P_KA, P_KA2, P_KB, P_KB2, P_ANS, P_TIDE, P_JRNY, P_ALAP, PAGES };      /* (in any order: a button's own come in this one) */
 enum { X_LEVEL = 200, X_SLOT = 210, X_LOAD, X_SAVE, X_KIND, X_GROUP, X_GEAR = 300, NONE = -1 };      /* X_GEAR: gear.c's, by their numbers from there */
 #define S(k) (100 + (k))
 #define E(k) (X_GEAR + (k))
@@ -16,7 +16,7 @@ static const struct { const char *name; u8 b; i16 k[4]; } PAGE[PAGES] = {
     [P_LAND] = {"LANDSCAPE", B_GLO, {G_BEATS, G_TONE, G_ECHO, G_REVERB}}, [P_JF] = {"JF", B_GLO, {E(GE_JF), E(GE_JLEV), E(GE_JOCT), E(GE_JMODE)}}, [P_CROW] = {"CROW", B_GLO, {E(GE_C1), E(GE_C2), E(GE_C3), E(GE_C4)}}, [P_MIDI] = {"MIDI", B_GLO, {E(GE_MIDI), E(GE_CH), E(GE_BEND), E(GE_MMODE)}}, [P_USB] = {"USB", B_GLO, {E(GE_HOST), NONE, NONE, NONE}},
     [P_ABOUT] = {"ABOUT", B_GLO, {NONE, NONE, NONE, NONE}}, [P_WHO] = {"THE MARK", B_GLO, {NONE, NONE, NONE, NONE}}, [P_BOOK] = {"MANUAL", B_GLO, {NONE, NONE, NONE, NONE}}, [P_PRESETS] = {"PRESETS", B_SAVE, {X_SLOT, X_LOAD, X_SAVE, X_KIND}}, [P_FILTER] = {"FILTER", B_FX, {G_CUT, G_RES, G_LRATE, G_LDEP}},
     [P_KA] = {"STRIKE A", B_SEQ, {G_KPAT, G_KSND, G_KSPD, G_KLEV}}, [P_KA2] = {"STRIKE A2", B_SEQ, {G_KSTP, G_KHIT, G_KLOO, G_KTONE}}, [P_KB] = {"STRIKE B", B_SEQ, {G_KB, G_KB + 1, G_KB + 2, G_KB + 3}}, [P_KB2] = {"STRIKE B2", B_SEQ, {G_KB + 4, G_KB + 5, G_KB + 6, G_KB + 7}}, [P_ANS] = {"ANSWER", B_SEQ, {G_ANS, G_KECHO, G_KREV, G_KWID}},
-    [P_TIDE] = {"TIDE", B_LFO, {G_TIDE, G_TTIME, G_TAT, NONE}}, [P_JRNY] = {"JOURNEY", B_ENV, {G_JRNY, G_JTIME, G_JREST, G_JORD}}};
+    [P_TIDE] = {"TIDE", B_LFO, {G_TIDE, G_TTIME, G_TAT, NONE}}, [P_JRNY] = {"JOURNEY", B_ENV, {G_JRNY, G_JTIME, G_JREST, G_JORD}}, [P_ALAP] = {"ALAP", B_SEL, {G_ALAP, G_APACE, G_ARNGE, G_AREST}}};
 #undef S
 #undef E
 static u8 page_, back_ = P_DRONE, last_[14] = {P_ECHO, P_KEYS, P_MORPH, P_SWAY, P_VOICE, P_LAND, P_DRONE, P_PRESETS, P_STRING, P_PLUCK}, down_[14], used_[14], keyd_[27], rec_, stay_ = 0;      /* stay_: PAGE TIME */
@@ -28,7 +28,8 @@ static float mac[5][4]; static signed char mac_on = -1; static u8 mac_kept;
 static const struct { u8 g; signed char d; } MAC[5][4] = {{{G_BEATS, 20}, {G_SDEP, 20}, {G_SHD, 20}, {G_EWOB, 20}}, {{G_DRIVE, 20}, {G_GFB, 20}, {G_MOT, 20}, {G_AIR, 20}}, {{G_REVERB, 20}, {G_RDEC, 12}, {G_ECHO, 20}, {G_EFB, 12}}, {{G_PITCH, -24}, {G_PITCH, 24}, {G_WARP, 20}, {G_JIT, 20}}, {{G_TONE, -14}, {G_ETONE, -14}, {G_REVERB, 12}, {G_HISS, 14}}};
 static float t_sclick = -99;
 static void say(const char *s) { word_[0] = 0; cat(word_, s); t_word = t_; }
-static void keep_old(int key) { if (key >= 0 && key == un_key && t_ - t_un < 1.2f) { t_un = t_; return; } old_ = st; has_old = 1; un_key = key; t_un = t_; }      /* one step back: a knob's turn is one step */
+static void no_keys(drone_t *d) { for (int i = 0; i < STRINGS; i++) if (ru[i].temp) d->on[i] = 0; }      /* what a key or ALAP holds for now is no part of the drone */
+static void keep_old(int key) { if (key >= 0 && key == un_key && t_ - t_un < 1.2f) { t_un = t_; return; } old_ = st; no_keys(&old_); has_old = 1; un_key = key; t_un = t_; }      /* one step back: a knob's turn is one step */
 static int black(int k) { return 0x54A >> ((k + 5) % 12) & 1; }
 static int nth(int k) { int n = 0; for (int i = 0; i < k; i++) n += black(i) == black(k); return n; }
 static int pages_of(int b, u8 *o) { int n = 0; for (int i = 0; i < PAGES; i++) if (PAGE[i].b == b) o[n++] = (u8)i; return n; }
@@ -39,7 +40,8 @@ static float page_time(void) { return stay_ == 0 ? 8.0f : stay_ == 1 ? 1e9f : 2.
 static i16 *place(int code) { return code >= X_GEAR ? &gr_[code - X_GEAR] : code >= X_LEVEL && code < X_SLOT ? &st.s[code - X_LEVEL][S_LEVEL] : code >= 100 ? &st.s[sel_][code - 100] : &st.g[code]; }
 static const par_t *par(int code) { return code >= X_GEAR ? &GEP[code - X_GEAR] : code >= X_LEVEL && code < X_SLOT ? &SP[S_LEVEL] : code >= 100 ? &SP[code - 100] : &GP[code]; }
 static float jr_; static int jfrom_, jto_, jback_ = 1; static u8 jgone_;      /* how long it has rested; the places it goes between; which way BACK goes; it has left the drone it began from */
-static void load(const drone_t *d) { if (jx_ < 1.0f) gone_(); jx_ = jq_ = 1.0f; jr_ = 0; jgone_ = 0; for (int i = 0; i < STRINGS; i++) { ru[i].temp = 0; if (d->on[i] && !st.on[i]) ru[i].t = 99; } st = *d; tm_left = 60.0f * TIMER_[st.g[G_TIMER]]; if (!st.on[sel_]) for (int i = 0; i < STRINGS; i++) if (st.on[i]) { sel_ = (u8)i; break; } }      /* a string that sounds glides to its new pitch: nothing is cut */
+static int al_s = -1; static float al_t;                      /* ALAP's string, and how long until it does something */
+static void load(const drone_t *d) { al_s = -1; al_t = 1.5f; if (jx_ < 1.0f) gone_(); jx_ = jq_ = 1.0f; jr_ = 0; jgone_ = 0; for (int i = 0; i < STRINGS; i++) { ru[i].temp = 0; if (d->on[i] && !st.on[i]) ru[i].t = 99; } st = *d; tm_left = 60.0f * TIMER_[st.g[G_TIMER]]; if (!st.on[sel_]) for (int i = 0; i < STRINGS; i++) if (st.on[i]) { sel_ = (u8)i; break; } }      /* a string that sounds glides to its new pitch: nothing is cut */
 static void tuned(int k) { const u8 F[6] = {0, R_PA, R_MA, R_NI, R_SA, st.g[G_RAGA] ? RAGA[st.g[G_RAGA] - 1].first : R_PA}; static const u8 O[4] = {1, 1, 2, 2}; if (!k) return; for (int i = 0; i < 4; i++) { st.s[i][S_RATIO] = i == 1 ? F[k] : R_SA; st.s[i][S_OCT] = O[i]; st.s[i][S_BEAT] = (i16)(i == 3 ? 85 : 80); st.on[i] = 1; } }
 static void turn(int code, int d)
 {
@@ -76,7 +78,7 @@ static void journey(float dt)
     for (int k = G_JRNY; k <= G_JORD; k++) n.g[k] = st.g[k]; n.g[G_TIMER] = st.g[G_TIMER]; n.g[G_KMODE] = st.g[G_KMODE];
     if (!jgone_) { keep_old(-1); jgone_ = 1; }                /* UNDO: back to the drone it set out from */
     for (int i = 0; i < STRINGS; i++) { if (ru[i].temp) { st.on[i] = 0; ru[i].temp = 0; ru[i].held = 0; } jf0_[i] = st.on[i] && ru[i].live ? ru[i].f : 0; if (!st.on[i] && !ru[i].live && n.on[i]) ru[i].t = 99; }
-    jo_ = st; jfrom_ = slot_; jto_ = l[to]; slot_ = l[to]; jx_ = jq_ = 0; st = n;
+    al_s = -1; al_t = 1.5f; jo_ = st; jfrom_ = slot_; jto_ = l[to]; slot_ = l[to]; jx_ = jq_ = 0; st = n;
     if (!st.on[sel_]) for (int i = 0; i < STRINGS; i++) if (st.on[i]) { sel_ = (u8)i; break; }
 }
 /* SCALE's groups: none, the ten thaats, the ragas, Japan's. Where each begins among G_RAGA's; one added at the end of those goes in the last, or gets a group */
@@ -93,7 +95,7 @@ static void knob(int j, int d)
     else if (code == X_KIND) { const int k = slot_ < SLOTS ? (d > 0 ? 0 : -1) : lim(kind_of(slot_ - SLOTS) + (d > 0 ? 1 : -1), -1, KINDS - 1); slot_ = k < 0 ? 0 : SLOTS + KIND_AT[k]; t_save = -99; }
     else if (code == X_GROUP) turn(G_RAGA, RG_AT[lim(rgroup() + (d > 0 ? 1 : -1), 0, RGROUPS - 1)] - st.g[G_RAGA]);
     else if (code == X_LOAD) { if (d > 0) { drone_t n = st; if (slot_ >= SLOTS) { made_load(slot_ - SLOTS); say("LOADED"); return; } else if (slot_used[slot_]) n = slots_[slot_]; else { say("EMPTY"); return; } keep_old(901 + slot_); load(&n); say("LOADED"); } }
-    else if (code == X_SAVE) { if (d > 0) { if (kp_ask > 0) { if (t_ - t_sclick > 0.25f) due(2); } else if (slot_ >= SLOTS) say("LOCKED"); else if (t_ - t_save < 1.5f) { if (t_ - t_sclick > 0.25f) { slots_[slot_] = st; slot_used[slot_] = 1; due(2); t_save = -99; say("SAVED"); } } else { t_save = t_; say("SURE?"); } t_sclick = t_; } }
+    else if (code == X_SAVE) { if (d > 0) { if (kp_ask > 0) { if (t_ - t_sclick > 0.25f) due(2); } else if (slot_ >= SLOTS) say("LOCKED"); else if (t_ - t_save < 1.5f) { if (t_ - t_sclick > 0.25f) { slots_[slot_] = st; no_keys(&slots_[slot_]); slot_used[slot_] = 1; due(2); t_save = -99; say("SAVED"); } } else { t_save = t_; say("SURE?"); } t_sclick = t_; } }
     else turn(code, d);
     mark_ = j + 1; t_knob = t_;
 }
@@ -105,6 +107,7 @@ static void white(int k, int d)
 {
     const u8 *nt; const int nn = notes_(&nt), w = nth(k), r = nt[w % nn], o = lim(w / nn - 1 + oct_ + 2, 0, 4); int i;
     if (!d) { if (temp_[k]) { const int s = temp_[k]; temp_[k] = 0; for (i = 0; i < 27 && temp_[i] != s; i++) {} if (i == 27) ru[s - 1].held = 0; else if (ru[s - 1].temp) { st.s[s - 1][S_RATIO] = nt[nth(i) % nn]; st.s[s - 1][S_OCT] = (i16)lim(nth(i) / nn - 1 + oct_ + 2, 0, 4); } } return; }      /* let go with another still down: back to that one */
+    if (al_s >= 0) { ru[al_s].held = 0; al_s = -1; } al_t = 8.0f;      /* you play: ALAP listens for a while */
     if (rec_) { keep_old(-1); i16 *s = st.s[sel_]; s[S_RATIO] = (i16)r; s[S_OCT] = (i16)o; s[S_BEAT] = 80; st.on[sel_] = 1; string_on(sel_); pluck(sel_, 0.8f); ru[sel_].held = 1; temp_[k] = (u8)(sel_ + 1); say("RETUNED"); return; }
     if (st.g[G_KMODE] == 0) for (i = 0; i < STRINGS; i++) if (st.on[i] && !ru[i].temp && st.s[i][S_RATIO] == r && st.s[i][S_OCT] == o && !st.twin[i]) {
         if (st.g[G_FLOOR] < 20) { sel_ = (u8)i; ru[i].held = 1; temp_[k] = (u8)(i + 1); pluck(i, 0.8f); return; }      /* FLOOR down: the keys lift strings, and ERASE takes them off */
@@ -115,6 +118,39 @@ static void white(int k, int d)
     if (st.g[G_KMODE] == 0) keep_old(-1);
     { i16 like[S_N]; for (int q = 0; q < S_N; q++) like[q] = st.s[sel_][q]; if (ru[i].live) { ru[i].f = 0; } put_string(i, like); }
     st.s[i][S_RATIO] = (i16)r; st.s[i][S_OCT] = (i16)o; st.twin[i] = 0; ru[i].f = 0; ru[i].bp = 0; pluck(i, 0.8f); ru[i].held = 1; ru[i].temp = st.g[G_KMODE] == 1; if (ru[i].temp) { if (st.g[G_LEAD]) sound_set(&st, i, st.g[G_LEAD] - 1); st.s[i][S_GLIDE] = st.g[G_MEEND]; st.s[i][S_PAN] = 10; if (plucky(st.s[i][S_SOUND])) st.s[i][S_ATT] = 0; else if (st.s[i][S_ATT] > 4) st.s[i][S_ATT] = 4; } temp_[k] = (u8)(i + 1); if (!ru[i].temp) sel_ = (u8)i;
+}
+/* ALAP: a slow lead that finds its way in the scale while PLAY runs, as the opening of a raga does it: phrases of a few notes that set out from SA, reach a little higher each time
+ * until RANGE, and come home to SA, or to PA on the way; one string that slides (MEEND), then a rest. It plays with KEYS SOUND at KEYS LEVEL and needs a string that is off. A white key
+ * pressed: it stops, and waits */
+static int al_i, al_left, al_to, al_reach = 2, al_up = 1, al_kan; static u8 al_was;
+static int al_ratio(int i, int nn, const u8 *nt, int *o) { int k = 0; while (i < 0) { i += nn; k--; } *o = lim(st.g[G_ALAP] + k + i / nn, 0, 4); return nt[i % nn]; }
+static void al_note(int i, float v)
+{
+    const u8 *nt; const int nn = notes_(&nt); int o; const int r = al_ratio(i, nn, nt, &o);
+    if (al_s < 0) {                                           /* a new breath: a string that is off */
+        const int s = free_string(); if (s < 0 || ru[s].live) return;
+        { i16 like[S_N]; for (int q = 0; q < S_N; q++) like[q] = st.s[sel_][q]; put_string(s, like); } if (st.g[G_LEAD]) sound_set(&st, s, st.g[G_LEAD] - 1);
+        st.s[s][S_GLIDE] = st.g[G_MEEND] ? st.g[G_MEEND] : 3; st.s[s][S_PAN] = 10; st.s[s][S_LEVEL] = 14; if (plucky(st.s[s][S_SOUND])) st.s[s][S_ATT] = 0; else st.s[s][S_ATT] = 6; if (st.s[s][S_REL] < 8) st.s[s][S_REL] = 8; st.twin[s] = 0; ru[s].temp = 1; ru[s].f = 0; ru[s].bp = 0; al_s = s; }
+    st.s[al_s][S_RATIO] = (i16)r; st.s[al_s][S_OCT] = (i16)o; ru[al_s].held = 1; if (ru[al_s].f <= 0 || plucky(st.s[al_s][S_SOUND])) pluck(al_s, v);
+}
+static void alap(float dt)
+{
+    const u8 *nt; const int nn = notes_(&nt), on = st.g[G_ALAP] && play_ && !braking && !(mute_ & 1);
+    if (!on) { if (al_was) { if (al_s >= 0) ru[al_s].held = 0; al_s = -1; } al_was = 0; return; }
+    if (!al_was) { al_was = 1; al_t = 1.5f; al_left = 0; al_i = 0; al_reach = 2; al_up = 1; al_kan = 0; }
+    if (al_s >= 0 && !(st.on[al_s] && ru[al_s].temp)) al_s = -1;      /* (it was taken away) */
+    if ((al_t -= dt) > 0) return;
+    { const float d = 3.2f * fm_exp2f(-0.16f * ge[G_APACE]); const int most = 1 + (int)(0.05f * ge[G_ARNGE] * (float)(2 * nn - 1) + 0.5f); int pa = 0; for (int i = 0; i < nn; i++) if (nt[i] == R_PA || (!pa && nt[i] == R_MA)) pa = i;
+        if (al_left < 0) { if (al_s >= 0) ru[al_s].held = 0; al_s = -1; al_left = 0; al_t = secs_hush(ge[G_AREST]) * (0.7f + 0.8f * rnd01()); return; }      /* the phrase is over: a rest */
+        if (al_left == 0) {                                   /* a new one: where to */
+            al_reach += al_up; if (al_reach >= most) { al_reach = most; al_up = -1; } if (al_reach <= 2) { al_reach = 2; al_up = 1; }
+            al_left = 3 + pick_(5); al_to = rnd01() < 0.25f ? -1 - pick_(nn / 2) : al_reach - pick_(1 + al_reach / 3); if (al_i > al_reach) al_i = al_reach; al_note(al_i, 0.8f); al_t = d * (1.0f + rnd01()); al_kan = 0; if (al_s < 0) { al_t = 2.0f; al_left = 0; } return; }
+        if (al_kan) { al_kan = 0; al_note(al_i, 0.6f); al_t = d * (0.8f + 1.2f * rnd01()); return; }
+        if (al_left == 1) { const int home = al_i > nn - 2 ? nn : 0, rest = al_i > pa / 2 && al_i <= pa + 1 && rnd01() < 0.5f ? pa : home; al_i += al_i < rest ? 1 : al_i > rest ? -1 : 0; al_note(al_i, 0.7f); if (al_i == rest) { al_left = -1; al_t = d * (2.5f + 1.5f * rnd01()); } else al_t = d * (0.35f + 0.5f * rnd01()); return; }      /* the last ones: step by step home */
+        al_left--;
+        if (rnd01() < 0.22f) { al_note(al_i + 1, 0.5f); al_kan = 1; al_t = 0.12f + 0.08f * d; return; }      /* a touch of the note above */
+        { const int way = al_to > al_i ? 1 : al_to < al_i ? -1 : rnd01() < 0.5f ? 1 : -1; const float q = rnd01(); al_i += q < 0.7f ? way : q < 0.84f ? 2 * way : -way; al_i = lim(al_i, -nn, most); if (al_i == al_to) al_to = pick_(al_reach + 1); al_note(al_i, 0.65f + 0.2f * rnd01()); al_t = d * (0.5f + 1.5f * rnd01() * rnd01()); }
+    }
 }
 static void help_for(const char *t, const char *s) { h_t = t; h_s = s; t_card = t_; used_[B_UP] = 1; }
 static void black_key(int n, int d)
@@ -300,7 +336,7 @@ static void menu(int b)
 }
 #include "land.c"
 #include "boot.c"
-static const char *const HP[PAGES] = {[P_JRNY] = "WHILE PLAY RUNS, THE DRONE TURNS SLOWLY INTO THE NEXT ONE: ITS TUNING, ITS SOUNDS, ITS SPACE.", [P_TIDE] = "EVERY STRING BUT A GOES OUT OF TUNE AND COMES HOME, EACH AT ITS OWN RATE. ONCE IN EVERY TIDE THEY ARE ALL PURE TOGETHER.", [P_KA] = "A IS STRUCK IN A PATTERN WHILE PLAY RUNS. BELOW: THE LAST EIGHT SECONDS. ITS STEPS AND TONE: THE NEXT PAGE.", [P_KB] = "B IS STRUCK IN A PATTERN OF ITS OWN WHILE PLAY RUNS. ITS STEPS AND TONE: THE NEXT PAGE.", [P_ANS] = "THE STRINGS RING WITH WHAT IS STRUCK. AND WHERE THE STRIKES GO.", [P_FILTER] = "THE WHOLE DRONE THROUGH ONE FILTER, BEFORE THE ECHO AND THE REVERB. ITS CURVE, OVER THE STRINGS' HARMONICS.", [P_RAGA] = "THE SCALES, IN GROUPS. KNOB 1: THE GROUP. KNOB 2: THE SCALE. BELOW: ITS NOTES, AND THE STRINGS AMONG THEM.", [P_DRONE] = "THE STRINGS AS PETALS. A STRING THAT BEATS TURNS. IN TUNE IT STANDS STILL. A WHITE KEY ADDS ONE, PLAY PLUCKS THEM.", [P_LAND] = "THE STRINGS LIE ON THE WATER. EACH SWELLS AS IT BEATS AND IS FLAT IN TUNE. ALL IN TUNE: THE STAR.", [P_JF] = "JUST FRIENDS, THROUGH CROW ON THE USB PORT. EACH VOICE IS A STRING AND FOLLOWS ITS TUNING.", [P_CROW] = "CROW'S FOUR OUTPUTS, A KNOB EACH: A STRING'S PITCH, ITS BEAT AS A SLOW WAVE, OR A PULSE AT EACH PLUCK.", [P_MIDI] = "EACH STRING ON ITS OWN MIDI CHANNEL, BENT TO ITS TUNING. THE SYNTH NEEDS THE SAME BEND RANGE.", [P_USB] = "WHAT THE USB PORT IS FOR, AND WHAT IS ON IT.",
+static const char *const HP[PAGES] = {[P_ALAP] = "WHILE PLAY RUNS, A SLOW LEAD FINDS ITS WAY IN THE SCALE, WITH KEYS SOUND AND MEEND. IT NEEDS A STRING THAT IS OFF.", [P_JRNY] = "WHILE PLAY RUNS, THE DRONE TURNS SLOWLY INTO THE NEXT ONE: ITS TUNING, ITS SOUNDS, ITS SPACE.", [P_TIDE] = "EVERY STRING BUT A GOES OUT OF TUNE AND COMES HOME, EACH AT ITS OWN RATE. ONCE IN EVERY TIDE THEY ARE ALL PURE TOGETHER.", [P_KA] = "A IS STRUCK IN A PATTERN WHILE PLAY RUNS. BELOW: THE LAST EIGHT SECONDS. ITS STEPS AND TONE: THE NEXT PAGE.", [P_KB] = "B IS STRUCK IN A PATTERN OF ITS OWN WHILE PLAY RUNS. ITS STEPS AND TONE: THE NEXT PAGE.", [P_ANS] = "THE STRINGS RING WITH WHAT IS STRUCK. AND WHERE THE STRIKES GO.", [P_FILTER] = "THE WHOLE DRONE THROUGH ONE FILTER, BEFORE THE ECHO AND THE REVERB. ITS CURVE, OVER THE STRINGS' HARMONICS.", [P_RAGA] = "THE SCALES, IN GROUPS. KNOB 1: THE GROUP. KNOB 2: THE SCALE. BELOW: ITS NOTES, AND THE STRINGS AMONG THEM.", [P_DRONE] = "THE STRINGS AS PETALS. A STRING THAT BEATS TURNS. IN TUNE IT STANDS STILL. A WHITE KEY ADDS ONE, PLAY PLUCKS THEM.", [P_LAND] = "THE STRINGS LIE ON THE WATER. EACH SWELLS AS IT BEATS AND IS FLAT IN TUNE. ALL IN TUNE: THE STAR.", [P_JF] = "JUST FRIENDS, THROUGH CROW ON THE USB PORT. EACH VOICE IS A STRING AND FOLLOWS ITS TUNING.", [P_CROW] = "CROW'S FOUR OUTPUTS, A KNOB EACH: A STRING'S PITCH, ITS BEAT AS A SLOW WAVE, OR A PULSE AT EACH PLUCK.", [P_MIDI] = "EACH STRING ON ITS OWN MIDI CHANNEL, BENT TO ITS TUNING. THE SYNTH NEEDS THE SAME BEND RANGE.", [P_USB] = "WHAT THE USB PORT IS FOR, AND WHAT IS ON IT.",
     [P_ABOUT] = "WHICH BUILD THIS IS. KNOB 1 LEFT: THE MAKER'S MARK. RIGHT: THE MANUAL.", [P_WHO] = "THE MAKER'S MARK. STILL STRINGS SOUND WHERE THEY PASS THROUGH THE OX.", [P_BOOK] = "POINT A PHONE AT IT: THE WHOLE MANUAL.", [P_PRESETS] = "TURN TO A DRONE, THEN LOAD. YOUR SA STAYS. ON THE FM-1 THE SOUND DIPS AS ONE IS SAVED."};
 EXPORT(panel) const u8 *panel(float dt)
 {
@@ -341,7 +377,7 @@ EXPORT(quiet) void quiet(int n) { while (n-- > 0) { pushed(); control(); for (in
 EXPORT(mix) const float *mix(int n)                           /* n: a multiple of 32, at most 2048. Left, then right from 2048 on */
 {
     for (int i = 0; i + BLOCK <= n && i < UN_MIXN; i += BLOCK) {
-        journey((float)BLOCK / SR); pushed();
+        journey((float)BLOCK / SR); alap((float)BLOCK / SR); pushed();
         block(&out_[0][i], &out_[1][i]);
         gear_tick();
     }

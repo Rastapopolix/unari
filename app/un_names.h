@@ -240,9 +240,21 @@
 #pragma push_macro("G_AIR")
 #undef G_AIR
 #define G_AIR un_G_AIR
+#pragma push_macro("G_ALAP")
+#undef G_ALAP
+#define G_ALAP un_G_ALAP
 #pragma push_macro("G_ANS")
 #undef G_ANS
 #define G_ANS un_G_ANS
+#pragma push_macro("G_APACE")
+#undef G_APACE
+#define G_APACE un_G_APACE
+#pragma push_macro("G_AREST")
+#undef G_AREST
+#define G_AREST un_G_AREST
+#pragma push_macro("G_ARNGE")
+#undef G_ARNGE
+#define G_ARNGE un_G_ARNGE
 #pragma push_macro("G_AUTO")
 #undef G_AUTO
 #define G_AUTO un_G_AUTO
@@ -684,6 +696,9 @@
 #pragma push_macro("P_ABOUT")
 #undef P_ABOUT
 #define P_ABOUT un_P_ABOUT
+#pragma push_macro("P_ALAP")
+#undef P_ALAP
+#define P_ALAP un_P_ALAP
 #pragma push_macro("P_ANS")
 #undef P_ANS
 #define P_ANS un_P_ANS
@@ -1092,6 +1107,42 @@
 #pragma push_macro("X_SLOT")
 #undef X_SLOT
 #define X_SLOT un_X_SLOT
+#pragma push_macro("al_i")
+#undef al_i
+#define al_i un_al_i
+#pragma push_macro("al_kan")
+#undef al_kan
+#define al_kan un_al_kan
+#pragma push_macro("al_left")
+#undef al_left
+#define al_left un_al_left
+#pragma push_macro("al_note")
+#undef al_note
+#define al_note un_al_note
+#pragma push_macro("al_ratio")
+#undef al_ratio
+#define al_ratio un_al_ratio
+#pragma push_macro("al_reach")
+#undef al_reach
+#define al_reach un_al_reach
+#pragma push_macro("al_s")
+#undef al_s
+#define al_s un_al_s
+#pragma push_macro("al_t")
+#undef al_t
+#define al_t un_al_t
+#pragma push_macro("al_to")
+#undef al_to
+#define al_to un_al_to
+#pragma push_macro("al_up")
+#undef al_up
+#define al_up un_al_up
+#pragma push_macro("al_was")
+#undef al_was
+#define al_was un_al_was
+#pragma push_macro("alap")
+#undef alap
+#define alap un_alap
 #pragma push_macro("allowed")
 #undef allowed
 #define allowed un_allowed
@@ -1954,6 +2005,9 @@
 #pragma push_macro("n_r")
 #undef n_r
 #define n_r un_n_r
+#pragma push_macro("no_keys")
+#undef no_keys
+#define no_keys un_no_keys
 #pragma push_macro("note_word")
 #undef note_word
 #define note_word un_note_word
@@ -2209,6 +2263,9 @@
 #pragma push_macro("secs_go")
 #undef secs_go
 #define secs_go un_secs_go
+#pragma push_macro("secs_hush")
+#undef secs_hush
+#define secs_hush un_secs_hush
 #pragma push_macro("secs_lfo")
 #undef secs_lfo
 #define secs_lfo un_secs_lfo

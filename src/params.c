@@ -3,15 +3,19 @@
 enum { STRINGS = 6, HARM = 32 };
 enum { G_BEATS, G_TONE, G_ECHO, G_REVERB, G_STR, G_AIR, G_KEYS, G_SRATE, G_SDEP, G_SDEST, G_SSPR, G_SHR, G_SHD, G_ETIME, G_EFB, G_ETONE, G_EWOB, G_RDEC, G_RSIZE, G_RDAMP, G_CHO,
        G_WARP, G_JIT, G_HISS, G_SAT, G_DRIVE, G_GFB, G_MOT, G_MRATE, G_CYC, G_ORD, G_LOOSE, G_FORCE, G_AUTO, G_EVERY, G_RANGE, G_TIMER, G_KMODE, G_LIMIT, G_SA, G_FINE, G_TUNING,
-       G_NAMES, G_FLOOR, G_LOCK, G_PITCH, G_RAGA, G_LEAD, G_MEEND, G_BREATH, G_CUT, G_RES, G_LRATE, G_LDEP, G_N, G_N1 = G_RAGA, G_N2 = G_BREATH, G_N3 = G_CUT };      /* G_N1 to G_N3: how many the browser versions before this had */
+       G_NAMES, G_FLOOR, G_LOCK, G_PITCH, G_RAGA, G_LEAD, G_MEEND, G_BREATH, G_CUT, G_RES, G_LRATE, G_LDEP,
+       G_KPAT, G_KSND, G_KSPD, G_KLEV, G_KSTP, G_KHIT, G_KLOO, G_KTONE, G_KB, G_ANS = G_KB + 8, G_KECHO, G_KREV, G_KWID, /* (strike A's eight, then B's) */
+       G_N, G_N1 = G_RAGA, G_N2 = G_BREATH, G_N3 = G_CUT, G_N4 = G_KPAT };      /* G_N1 to G_N4: how many the browser versions that did not say had */
 enum { S_RATIO, S_BEAT, S_OCT, S_LEVEL, S_PAN, S_ECHO, S_REV, S_GLIDE, S_SOUND, S_TONE, S_ATT, S_REL, S_LOW, S_HIGH, S_ODD, S_STR, S_BUZZ, S_HGT, S_FALL, S_AIR, S_TO, S_AMT, S_TIME, S_N };
 enum { TANPURA, REED, BOW, VOICE, SINE, BOWL, METAL, SITAR, SAROD, VEENA, SANTOOR, SARANGI, BANSURI, SHEHNAI, CHANT, SHOMYO, HORN, SHO, SOUNDS };
-enum { F_PCT, F_OFF, F_MID, F_WORD, F_BEAT, F_RATIO, F_OCT, F_SEC, F_HZ, F_NOTE, F_CENT, F_MIN, F_RAGA, F_CUT };   /* how a value reads */
+enum { F_PCT, F_OFF, F_MID, F_WORD, F_BEAT, F_RATIO, F_OCT, F_SEC, F_HZ, F_NOTE, F_CENT, F_MIN, F_RAGA, F_CUT, F_SPD, F_STEP, F_NUM };   /* how a value reads */
 typedef struct { const char *name, *lab; i16 max, def; u8 f; const char *const *w; } par_t;
 #define W(...) (const char *const[]){__VA_ARGS__}
 static const char *const SOUND_[SOUNDS] = {"TANPURA", "REED", "BOW", "VOICE", "SINE", "BOWL", "METAL", "SITAR", "SAROD", "VEENA", "SANTOOR", "SARANGI", "BANSURI", "SHEHNAI", "CHANT", "SHOMYO", "HORN", "SHO"};
 static const char *const LEAD_[SOUNDS + 1] = {"AS IS", "TANPURA", "REED", "BOW", "VOICE", "SINE", "BOWL", "METAL", "SITAR", "SAROD", "VEENA", "SANTOOR", "SARANGI", "BANSURI", "SHEHNAI", "CHANT", "SHOMYO", "HORN", "SHO"};
 enum { RAGAS = 28, INDIAN = 24 };
+static const char *const PAT_[7] = {"OFF", "HAN", "EVERY", "EUCLID", "DRIFT", "MOTOR", "BEATS"};
+static const char *const HIT_[11] = {"WOOD", "CLAVE", "KICK", "TOM", "SHAKER", "BONSHO", "KEISU", "CHIME", "GONG", "ANVIL", "PIPE"};
 static const par_t GP[G_N] = {
     [G_BEATS] = {"BEATS", "BEAT", 20, 0, F_OFF, 0}, [G_TONE] = {"DRONE TONE", "TONE", 20, 10, F_MID, 0}, [G_ECHO] = {"ECHO", "ECHO", 20, 6, F_PCT, 0}, [G_REVERB] = {"REVERB", "RVRB", 20, 9, F_PCT, 0},
     [G_STR] = {"STRINGS LEVEL", "STRG", 20, 16, F_PCT, 0}, [G_AIR] = {"AIR LEVEL", "AIR", 20, 10, F_PCT, 0}, [G_KEYS] = {"KEYS LEVEL", "KEYS", 20, 16, F_PCT, 0},
@@ -26,7 +30,12 @@ static const par_t GP[G_N] = {
     [G_KMODE] = {"KEYS MODE", "MODE", 1, 0, F_WORD, W("ADD", "PLAY")}, [G_LIMIT] = {"LIMIT", "LIMT", 2, 1, F_WORD, W("3", "5", "7")}, [G_SA] = {"SA", "SA", 24, 12, F_NOTE, 0}, [G_FINE] = {"SA FINE", "FINE", 100, 50, F_CENT, 0},
     [G_TUNING] = {"TUNING", "TUNE", 5, 0, F_WORD, W("OWN", "PA", "MA", "NI", "SA", "SCALE")}, [G_NAMES] = {"NAMES", "NAME", 1, 0, F_WORD, W("3/2", "PA")}, [G_FLOOR] = {"FLOOR", "FLOR", 20, 20, F_PCT, 0}, [G_LOCK] = {"LOCK TIME", "LOCK", 20, 9, F_SEC, 0},
     [G_PITCH] = {"PITCH", "PTCH", 48, 24, F_MID, 0}, [G_RAGA] = {"SCALE", "SCL", RAGAS, 0, F_RAGA, 0}, [G_LEAD] = {"KEYS SOUND", "SND", SOUNDS, 0, F_WORD, LEAD_}, [G_MEEND] = {"MEEND", "MEND", 20, 5, F_SEC, 0}, [G_BREATH] = {"BREATH", "BRTH", 20, 12, F_SEC, 0},
-    [G_CUT] = {"CUTOFF", "CUT", 48, 48, F_CUT, 0}, [G_RES] = {"RESONANCE", "RES", 20, 4, F_PCT, 0}, [G_LRATE] = {"LFO RATE", "RATE", 20, 6, F_SEC, 0}, [G_LDEP] = {"LFO DEPTH", "DPTH", 20, 0, F_OFF, 0}};
+    [G_CUT] = {"CUTOFF", "CUT", 48, 48, F_CUT, 0}, [G_RES] = {"RESONANCE", "RES", 20, 4, F_PCT, 0}, [G_LRATE] = {"LFO RATE", "RATE", 20, 6, F_SEC, 0}, [G_LDEP] = {"LFO DEPTH", "DPTH", 20, 0, F_OFF, 0},
+    [G_KPAT] = {"PATTERN A", "PTRN", 6, 0, F_WORD, PAT_}, [G_KSND] = {"STRIKE A", "SND", 10, 0, F_WORD, HIT_}, [G_KSPD] = {"SPEED A", "SPD", 20, 10, F_SPD, 0}, [G_KLEV] = {"LEVEL A", "LEVL", 20, 14, F_PCT, 0},
+    [G_KSTP] = {"STEPS A", "STEP", 15, 15, F_STEP, 0}, [G_KHIT] = {"HITS A", "HITS", 16, 5, F_NUM, 0}, [G_KLOO] = {"LOOSE A", "LOOS", 20, 4, F_PCT, 0}, [G_KTONE] = {"TONE A", "TONE", 20, 10, F_MID, 0},
+    [G_KPAT + 8] = {"PATTERN B", "PTRN", 6, 0, F_WORD, PAT_}, [G_KSND + 8] = {"STRIKE B", "SND", 10, 6, F_WORD, HIT_}, [G_KSPD + 8] = {"SPEED B", "SPD", 20, 10, F_SPD, 0}, [G_KLEV + 8] = {"LEVEL B", "LEVL", 20, 14, F_PCT, 0},
+    [G_KSTP + 8] = {"STEPS B", "STEP", 15, 15, F_STEP, 0}, [G_KHIT + 8] = {"HITS B", "HITS", 16, 5, F_NUM, 0}, [G_KLOO + 8] = {"LOOSE B", "LOOS", 20, 4, F_PCT, 0}, [G_KTONE + 8] = {"TONE B", "TONE", 20, 10, F_MID, 0},
+    [G_ANS] = {"ANSWER", "ANSW", 20, 8, F_OFF, 0}, [G_KECHO] = {"STRIKE ECHO", "ECHO", 20, 5, F_PCT, 0}, [G_KREV] = {"STRIKE REVERB", "RVRB", 20, 9, F_PCT, 0}, [G_KWID] = {"STRIKE WIDTH", "WIDE", 20, 8, F_PCT, 0}};
 static const par_t SP[S_N] = {
     [S_RATIO] = {"RATIO", "RATO", 18, 0, F_RATIO, 0}, [S_BEAT] = {"BEAT", "BEAT", 160, 80, F_BEAT, 0}, [S_OCT] = {"OCTAVE", "OCT", 4, 2, F_OCT, 0}, [S_LEVEL] = {"STRING LEVEL", "LEVL", 20, 15, F_PCT, 0},
     [S_PAN] = {"PAN", "PAN", 20, 10, F_MID, 0}, [S_ECHO] = {"ECHO SEND", "ECHO", 20, 10, F_PCT, 0}, [S_REV] = {"REVERB SEND", "RVRB", 20, 10, F_PCT, 0}, [S_GLIDE] = {"GLIDE", "GLID", 20, 6, F_SEC, 0},

@@ -5,6 +5,7 @@ typedef struct { float c, s, cw, sw, a, da; } osc_t;
 typedef struct { osc_t o[2][HARM]; float f, df, env, t, hit, gain, pan, lift, turn, mph, bp, br, r1[3], r2[3]; u8 live, held, temp, still; } run_t;      /* f: where it is now, df: that from pure. live: sounding, or dying away */
 static run_t ru[STRINGS];
 static float lv_[HARM][5], ph_[HARM], pk_[HARM];             /* powers of a harmonic's number, and where it shimmers from */
+static float rg_[STRINGS][HARM];                             /* what a strike has woken in them (strike.c) */
 static float ge[G_N];                                        /* the drone's settings as they sound: the macros' push added (panel.c) */
 static float now_, sway_, shim_, mot_, brake_ = 1.0f, fade_ = 1.0f;
 static u32 tick_; static Rng rn = {7u};
@@ -85,6 +86,7 @@ static SW_HOT float amp(int i, int h, float f)
         x = gauss((n - c) / (2.2f + 0.12f * c)) * k20((float)s[S_BUZZ]); a += pl ? (r->t > 40.0f ? 0.0f : 0.36f * x * ex_(-0.22f * r->t) * (0.75f + 0.25f * m)) : 0.09f * x; }
     a *= ex_(f * -0.00055f * (e2_(0.33f * (float)(12 - s[S_TONE]) + 0.3f * (10.0f - ge[G_TONE])) - 1.0f) * (s[S_TONE] < 12 || ge[G_TONE] < 10.0f ? 1.0f : 0.4f));
     if (h < 2) a *= k20((float)s[S_LOW]) * 2.0f; else if (h > 5) a *= k20((float)s[S_HIGH]) * k20((float)s[S_HIGH]) * 4.0f;
+    a += rg_[i][h];
     x = 0.1f * (float)(s[S_ODD] - 10); if (h && x > 0 && (h & 1)) a *= 1.0f - x; if (h && x < 0 && !(h & 1)) a *= 1.0f + x;
     return a > 1.5f ? 1.5f : a < 1e-6f ? 0.0f : a;            /* (never next to nothing: the FM-1 is slow at that) */
 }
@@ -243,13 +245,15 @@ static SW_HOT void side(void *none)
     for (int j = 0; j < BLOCK; j++) rw_[0][j] = rw_[1][j] = 0;
     reverb_block(&rv, rin_, rw_[0], rw_[1], BLOCK);
 }
+static int sounds_like(int i) { return st.on[i] && ru[i].live && st.s[i][S_LEVEL] && !(mute_ & 1) && !((mute_ & 2) && st.twin[i]); }
+#include "strike.c"
 static u8 cores_ = 1;
 static SW_HOT void block(float *L, float *R)
 {
     dl.p.time = secs_echo(ge[G_ETIME]); dl.p.fb = 0.048f * ge[G_EFB]; dl.p.cutoff = 400.0f * e2_(0.22f * ge[G_ETONE]); dl.p.wobble = k20(ge[G_EWOB]); dl.p.run = brake_ < 0.02f ? 0.02f : brake_;
     rv.p.decay = 0.8f * e2_(0.22f * ge[G_RDEC]); rv.p.size = k20(ge[G_RSIZE]); rv.p.damp = 10000.0f * e2_(-0.2f * ge[G_RDAMP]); ch.p.mix = k20(ge[G_CHO]);
     tp.p.wow = k20(ge[G_WARP]); tp.p.flutter = k20(ge[G_JIT]); tp.p.hiss = k20(ge[G_HISS]); tp.p.drive = k20(ge[G_SAT]);
-    control(); reverb_ready(&rv);
+    control(); strikes(); reverb_ready(&rv);
     { const int on = UN_SUBMIT(side); strings(0, 2, mix_);
         if (!on) { side(0); cores_ = 1; }
         else if (UN_JOIN()) cores_ = 2;
@@ -258,6 +262,7 @@ static SW_HOT void block(float *L, float *R)
     for (int j = 0; j < BLOCK; j++) ew_[0][j] = ew_[1][j] = 0;
     grind(mix_[0], mix_[1]); filt(mix_, dr_ > 0.12f ? 2 : 5); chorus_block(&ch, mix_[0], mix_[1], BLOCK);
     { const float e = 0.085f * ge[G_ECHO], q = dr_ > 0.12f ? 1.0f : dr_ * 8.0f; for (int j = 0; j < BLOCK; j++) { const float a = mix_[2][j] + (0.5f * mix_[0][j] - mix_[2][j]) * q, b = mix_[3][j] + (0.5f * mix_[1][j] - mix_[3][j]) * q; ein_[0][j] = e * a; ein_[1][j] = e * b; mix_[4][j] += (0.5f * (mix_[0][j] + mix_[1][j]) - mix_[4][j]) * q; } }
+    struck(mix_, ein_[0], ein_[1]);
     delay_block(&dl, ein_[0], ein_[1], ew_[0], ew_[1], BLOCK);
     { const float r = 0.075f * ge[G_REVERB], g = 1.9f * k20(ge[G_STR]) * 1.25f; for (int j = 0; j < BLOCK; j++) { L[j] = g * (mix_[0][j] + ew_[0][j] + r * rw_[0][j]); R[j] = g * (mix_[1][j] + ew_[1][j] + r * rw_[1][j]); } }
     for (int j = 0; j < BLOCK; j++) rin_[j] = 0.8f * mix_[4][j] + 0.3f * (ew_[0][j] + ew_[1][j]);      /* (the next block's reverb) */

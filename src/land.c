@@ -32,9 +32,10 @@ static void land_step(float dt)
 static void land_page(float dt)
 {
     /* the stars: the first SOME are always out, the rest come as the strings come to rest */
-    enum { SOME = 18, STARS = 32 };
-    static const u8 STAR[STARS][2] = {{81, 60}, {114, 5}, {76, 22}, {58, 52}, {59, 29}, {117, 35}, {105, 21}, {86, 41}, {96, 9}, {90, 23}, {103, 58}, {54, 40}, {71, 36}, {100, 50}, {72, 49}, {117, 21}, {96, 65}, {112, 62},
-        {101, 1}, {59, 60}, {115, 51}, {92, 54}, {78, 29}, {104, 14}, {69, 28}, {112, 29}, {77, 41}, {63, 44}, {65, 22}, {66, 61}, {107, 47}, {92, 2}};
+    enum { SOME = 25, STARS = 42 };
+    static const u8 STAR[STARS][2] = {{81, 60}, {25, 57}, {114, 5}, {76, 22}, {58, 52}, {4, 58}, {59, 29}, {117, 35}, {37, 42}, {105, 21}, {86, 41}, {96, 9}, {3, 42}, {90, 23}, {103, 58}, {33, 70}, {54, 40}, {71, 36},
+        {36, 55}, {100, 50}, {72, 49}, {117, 21}, {1, 70}, {96, 65}, {112, 62}, {101, 1}, {59, 60}, {115, 51}, {24, 47}, {92, 54}, {78, 29}, {104, 14}, {69, 28}, {33, 36}, {112, 29}, {77, 41},
+        {63, 44}, {65, 22}, {7, 65}, {66, 61}, {107, 47}, {92, 2}};
     /* the picture's parts in their inks: 1 to 3 the leaves, 4 to 6 the bank, then the figure, the trunk's three, the hills, and the shade between the leaves, which night leaves black. By day the tree is green, and he and the sun are the only gold */
     static const u8 PART[2][14] = {{0, 8, 9, 10, 9, 10, 11, 7, 8, 9, 10, 11, 12, 0}, {0, 9, 9, 10, 10, 9, 9, 7, 8, 13, 14, 11, 12, 10}};
     static const struct { u8 y, w; i16 x; float v; } MIST[7] = {{76, 40, 78, 0.5f}, {73, 34, 92, -0.4f}, {70, 26, 70, 0.6f}, {66, 38, 90, -0.3f}, {44, 20, 100, 0.35f}, {41, 26, 84, -0.3f}, {30, 22, 98, 0.25f}};

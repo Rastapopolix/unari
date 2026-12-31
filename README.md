@@ -6,7 +6,7 @@ A drone you play by tuning it, for the M-VAVE FM-1. **[Its page](https://rastapo
 
 *Unari* (うなり) is Japanese for the beating of two notes that are nearly in tune, and for a hum, a groan, a drone.
 
-**A first test build for the FM-1, not yet run on one**, and a browser version of the same code. [Install it](https://rastapopolix.github.io/unari/install/) from Chrome or Edge. On the FM-1 the drones you save last until it is switched off, and there is no MIDI, crow or USB host yet. Its identity is `FM-1_627`, USB 12.01, SysEx `F0 7D 'U' 'N'`: no other firmware has them.
+**A first test build for the FM-1, not yet run on one**, and a browser version of the same code. [Install it](https://rastapopolix.github.io/unari/install/) from Chrome or Edge. The drones you save stay on the FM-1. Its identity is `FM-1_627`, USB 12.01, SysEx `F0 7D 'U' 'N'`: no other firmware has them.
 
 - **Six strings**, each tuned to SA by a pure ratio. BEAT pulls one out of tune, in beats a second. Turn it until the beating stops, or press LOCK.
 - **The screen is the tuning.** A string is a chain of petals: it turns while it beats and stands still when it is locked. Alone, it shows the lace of its overtones.
@@ -15,6 +15,7 @@ A drone you play by tuning it, for the M-VAVE FM-1. **[Its page](https://rastapo
 - **Play over the drone**: MODE on PLAY, a sound for the keys, and MEEND, the slide from one held key to the next.
 - **Twenty-two drones in five kinds**: India, ambient, industrial, Tibet, Japan. SAVE held and SELECT goes from one to the next. GRIND puts all the strings through one drive: in tune it is thick and calm, out of tune it growls at the beat.
 - **A landscape** (GLO), after Tessera's: a figure under a tree by still water. The strings lie on the water, swell as they beat and go flat in tune. When all are pure the morning star opens; by day the mist lifts and the sun fills.
+- **Other gear follows its tuning**: MIDI out with a channel and a pitch bend for each string, and through a monome crow, Just Friends and crow's own outputs: a string's pitch, its beat as a slow wave, its plucks.
 - No sequencer, no loops, no steps. PLAY only plucks the strings that are plucked.
 
 OCT+ held explains anything you touch.

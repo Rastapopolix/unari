@@ -21,14 +21,16 @@
 <main>
 <style>
 .two { padding: 24px 0 40px; } .status { border: 2px solid var(--ink); padding: 16px; margin: 24px 0 0; white-space: pre-wrap; } .status:empty { display: none; }
+input[type=file] { font: 14px var(--body); color: var(--text); max-width: 100%; } input[type=file]::file-selector-button { font: 16px/1 var(--px); padding: 12px 12px 10px; margin-right: 12px; border: 2px solid var(--ink); background: var(--bg); color: var(--ink); cursor: pointer; }
 .bar { height: 16px; border: 2px solid var(--ink); margin: 16px 0; position: relative; } .bar i { position: absolute; inset: 2px auto 2px 2px; background: var(--ink); width: 0; } .bar[hidden] { display: none; }
 pre { white-space: pre-wrap; font-size: 13px; max-height: 240px; overflow: auto; } .box { margin-bottom: 40px; }
 </style>
 <div class="two"><div><h1>Install</h1><p id="lead">Looking for the newest build...</p>
-<button class="btn solid" id="rel-go" type="button" disabled>INSTALL UNARI</button><p class="note" id="rel-build" style="margin-top:12px"></p>
+<button class="btn solid" id="rel-go" type="button" disabled>INSTALL UNARI</button><p class="note" id="rel-build" style="margin-top:12px"></p><p class="note" id="rel-dl" hidden></p>
 <div class="status" id="status" role="status" aria-live="polite"></div><div class="bar" id="bar" hidden><i></i></div><details id="det" style="margin-top:16px" hidden><summary>Details</summary><pre id="log"></pre></details></div>
 <div><canvas id="way" class="pix" data-do="install" role="img" aria-label="Unari's logo. The statue rises out of the water as Unari is written, and the halo comes to rest."></canvas><p style="margin-top:16px"><button class="btn" id="demo" type="button">WATCH AN INSTALL</button></p><p class="note">Only the picture. It sends nothing to an FM-1.</p></div></div>
 <div class="box"><p><b>This is the first test build. It has not run on an FM-1 yet.</b> Back up your projects and presets first. You can put your other firmware back at any time.</p><p><b>Your drones share a place with other firmwares.</b> Unari keeps what you save where Reel, Achuma, Rinse and others keep theirs. It asks before it replaces anything of theirs.</p></div>
+<section><h2>A file from this computer</h2><p>A <code>.fwsc</code> you built or downloaded. The browser checks it here and sends it nowhere else.</p><p><input id="local" type="file" accept=".fwsc" aria-label="Unari package (.fwsc)"></p><button class="btn" id="local-go" type="button" disabled>INSTALL THIS FILE</button></section>
 <section><h2>What you need</h2><p>Chrome or Edge and a USB cable. An FM-1 on the official firmware needs <a href="https://rastapopolix.github.io/tessera/webapp/installer/">Tessera</a> first. Unari has its own ID, FM-1_627, and this page only accepts a file with that ID.</p></section>
 <section><h2>Once it's on</h2><ol><li>Turn the volume down, then press <b>PLAY</b>. A tanpura: four strings, plucked in turn.</li><li>Hold <b>SAVE</b> and turn <b>SELECT</b> for another kind of drone, or <b>ALGORITHM</b> for the next of its kind.</li><li>Press <b>GLO</b> until <b>ABOUT</b> shows. <b>LOAD</b> is how hard the FM-1 works, <b>H</b> how many harmonics a string has (32 is all of them), and <b>2C</b> means both cores are at work.</li></ol></section>
 <section><h2 id="backup">Back up</h2><p>Your seven drones and the settings are on the FM-1 once. <b>BACK UP</b> puts them in a <code>.syx</code> file here. <b>RESTORE</b> puts a file back over what is on the FM-1. The FM-1 checks the file first, and changes nothing if it isn't whole. Before you restore, make the drone silent: press the black key marked POLY.</p>
@@ -46,8 +48,8 @@ const $ = (id) => document.getElementById(id);
 const say = (s) => { $("status").textContent = s; };
 const log = (s) => { $("log").textContent += s + "\n"; };
 const bar = (pct) => { $("bar").hidden = pct === null; if (pct !== null) $("bar").firstChild.style.width = `calc(${pct}% - 4px)`; cut(pct); };
-let rel = null, writing = false;
-const lock = (on) => { writing = on; $("rel-go").disabled = on || !rel; };
+let rel = null, local = null, writing = false;
+const lock = (on) => { writing = on; $("rel-go").disabled = on || !rel; $("local-go").disabled = on || !local; $("local").disabled = on; };
 addEventListener("beforeunload", (e) => { if (writing) { e.preventDefault(); e.returnValue = ""; } });
 
 /* the statue rises as the install goes (unari.js); cut off, it stops there, faint */
@@ -71,9 +73,10 @@ function check(raw) {
     const r = await fetch("../unari.fwsc", { cache: "no-cache" });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     rel = check(new Uint8Array(await r.arrayBuffer()));
-    let name = "The newest build";
-    try { const b = await (await fetch("../build.json", { cache: "no-cache" })).json(); if (b.build) name = `Build ${b.build}, ${b.builtAt} (${b.commit.slice(0, 7)})`; } catch (_) {}
+    let name = "The newest build", nr = 0;
+    try { const b = await (await fetch("../build.json", { cache: "no-cache" })).json(); if (b.build) name = `Build ${nr = b.build}, ${b.builtAt} (${b.commit.slice(0, 7)})`; } catch (_) {}
     $("rel-build").textContent = name; $("rel-go").textContent = "INSTALL UNARI"; $("det").hidden = false;
+    const a = document.createElement("a"); a.href = "../unari.fwsc"; a.download = a.textContent = nr ? `unari-build-${nr}.fwsc` : "unari.fwsc"; $("rel-dl").append("Download: ", a); $("rel-dl").hidden = false;
     $("lead").textContent = "Connect the FM-1 by USB and open this page in Chrome or Edge. Unari goes on over Tessera, Soft Wax or any of their relatives.";
   } catch (e) { log(`build: ${e.message}`); $("det").hidden = false; $("lead").textContent = "The newest build could not be loaded. Check the connection and open this page again."; }
   lock(false);
@@ -81,14 +84,14 @@ function check(raw) {
 
 const WORDS = {
   start: "Asking the FM-1 to update...", verify: "The FM-1 checks the package...", loader: "Starting the update loader...",
-  write: "Writing. Don't unplug the FM-1.", reboot: "Restarting...", done: "Done. The FM-1 runs Unari.",
+  write: "Writing. Don't unplug the FM-1.", reboot: "Written. Waiting for the FM-1 to restart...", done: "Done. The FM-1 runs Unari.",
 };
 const ERR = {
   notfound: "No FM-1 found. Connect it by USB, switch it on and press Install again.",
   busy: "Another app holds the FM-1's MIDI port. Close it (a DAW, the editor, another tab) and press Install again.",
   model: "The device is not an FM-1.", noloader: "The update loader did not appear. Replug the USB cable and press Install again.",
   lost: "The FM-1 was disconnected. Reconnect it and press Install again.", stopped: "The FM-1 stopped the update. Press Install again.",
-  noreturn: "The FM-1 did not come back. Switch it off and on.", mismatch: "Installed, but the FM-1 reports another firmware: ",
+  noreturn: "Installed, but this page couldn't reconnect to the FM-1. If it hasn't started, switch it off and on.", mismatch: "Installed, but the FM-1 reports another firmware: ",
 };
 const refuse = (id) => say(id === STOCK_LOADER
   ? "The FM-1 waits in the official firmware's update mode, which only takes M-VAVE's FM-1.fwsc. Nothing was sent. Use Tessera's installer to finish that first."
@@ -108,7 +111,7 @@ async function flash(image) {
     if (k === "write") at = ((74 + n) / total) * 100;
     if (k === "verify") bar(Math.min(5, (n / total) * 100));
     if (k === "write") bar(Math.min(97, ((74 + n) / total) * 100));
-    if (k === "reboot") bar(98);
+    if (k === "reboot") bar(100);        // (written: what is left is only finding the FM-1 again)
     if (k === "done") { bar(100); done = true; }
   };
   try {
@@ -120,6 +123,7 @@ async function flash(image) {
       else if (!(await up.resume(image, step, UNARI, TESSERA_LOADER))) say(ERR.stopped);
     } else await up.install(image, UNARI, step, TESSERA_LOADER);
   } catch (e) {
+    if (e && e.code === "noreturn") done = true;      // (the loader had written and checked all of it)
     if (e && e.code === "wrongloader") refuse(e.detail);
     else say((e && ERR[e.code] ? ERR[e.code] + (e.code === "mismatch" ? e.detail : "") : `Error: ${e && e.message}`));
     log(String(e && e.stack || e));
@@ -128,6 +132,15 @@ async function flash(image) {
   lock(false);
 }
 $("rel-go").addEventListener("click", () => rel && flash(rel));
+$("local").addEventListener("change", async () => {
+  local = null; lock(false);
+  const f = $("local").files[0];
+  if (!f) return;
+  try { local = check(new Uint8Array(await f.arrayBuffer())); say(`${f.name}: Unari, ready to install.`); }
+  catch (e) { say(`${f.name}: ${e.message}`); }
+  lock(false);
+});
+$("local-go").addEventListener("click", () => local && flash(local));
 
 /* the picture alone: an install that writes nothing */
 $("demo").addEventListener("click", () => {

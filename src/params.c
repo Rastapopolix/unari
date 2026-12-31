@@ -13,7 +13,7 @@ static const char *const SOUND_[SOUNDS] = {"TANPURA", "REED", "BOW", "VOICE", "S
 static const char *const LEAD_[SOUNDS + 1] = {"AS IS", "TANPURA", "REED", "BOW", "VOICE", "SINE", "BOWL", "METAL", "SITAR", "SAROD", "VEENA", "SANTOOR", "SARANGI", "BANSURI", "SHEHNAI", "CHANT", "SHOMYO", "HORN", "SHO"};
 enum { RAGAS = 28, INDIAN = 24 };
 static const par_t GP[G_N] = {
-    [G_BEATS] = {"BEATS", "BEAT", 20, 0, F_OFF, 0}, [G_TONE] = {"DRONE TONE", "TONE", 20, 10, F_MID, 0}, [G_ECHO] = {"ECHO", "ECHO", 20, 6, F_PCT, 0}, [G_REVERB] = {"REVERB", "REVB", 20, 9, F_PCT, 0},
+    [G_BEATS] = {"BEATS", "BEAT", 20, 0, F_OFF, 0}, [G_TONE] = {"DRONE TONE", "TONE", 20, 10, F_MID, 0}, [G_ECHO] = {"ECHO", "ECHO", 20, 6, F_PCT, 0}, [G_REVERB] = {"REVERB", "RVRB", 20, 9, F_PCT, 0},
     [G_STR] = {"STRINGS LEVEL", "STRG", 20, 16, F_PCT, 0}, [G_AIR] = {"AIR LEVEL", "AIR", 20, 10, F_PCT, 0}, [G_KEYS] = {"KEYS LEVEL", "KEYS", 20, 16, F_PCT, 0},
     [G_SRATE] = {"SWAY RATE", "RATE", 20, 6, F_SEC, 0}, [G_SDEP] = {"SWAY DEPTH", "DPTH", 20, 0, F_OFF, 0}, [G_SDEST] = {"SWAY DEST", "DEST", 3, 0, F_WORD, W("LEVEL", "TONE", "PAN", "BEATS")}, [G_SSPR] = {"SWAY SPREAD", "SPRD", 20, 20, F_PCT, 0},
     [G_SHR] = {"SHIMMER RATE", "RATE", 20, 8, F_PCT, 0}, [G_SHD] = {"SHIMMER DEPTH", "DPTH", 20, 10, F_PCT, 0},
@@ -25,10 +25,10 @@ static const par_t GP[G_N] = {
     [G_AUTO] = {"AUTO", "AUTO", 1, 0, F_WORD, W("OFF", "ON")}, [G_EVERY] = {"EVERY", "EVRY", 20, 8, F_SEC, 0}, [G_RANGE] = {"RANGE", "RNGE", 20, 8, F_PCT, 0}, [G_TIMER] = {"TIMER", "TIMR", 5, 0, F_MIN, 0},
     [G_KMODE] = {"KEYS MODE", "MODE", 1, 0, F_WORD, W("ADD", "PLAY")}, [G_LIMIT] = {"LIMIT", "LIMT", 2, 1, F_WORD, W("3", "5", "7")}, [G_SA] = {"SA", "SA", 24, 12, F_NOTE, 0}, [G_FINE] = {"SA FINE", "FINE", 100, 50, F_CENT, 0},
     [G_TUNING] = {"TUNING", "TUNE", 5, 0, F_WORD, W("OWN", "PA", "MA", "NI", "SA", "SCALE")}, [G_NAMES] = {"NAMES", "NAME", 1, 0, F_WORD, W("3/2", "PA")}, [G_FLOOR] = {"FLOOR", "FLOR", 20, 20, F_PCT, 0}, [G_LOCK] = {"LOCK TIME", "LOCK", 20, 9, F_SEC, 0},
-    [G_PITCH] = {"PITCH", "PTCH", 48, 24, F_MID, 0}, [G_RAGA] = {"SCALE", "SCAL", RAGAS, 0, F_RAGA, 0}, [G_LEAD] = {"KEYS SOUND", "SND", SOUNDS, 0, F_WORD, LEAD_}, [G_MEEND] = {"MEEND", "MEND", 20, 5, F_SEC, 0}, [G_BREATH] = {"BREATH", "BRTH", 20, 12, F_SEC, 0}};
+    [G_PITCH] = {"PITCH", "PTCH", 48, 24, F_MID, 0}, [G_RAGA] = {"SCALE", "SCL", RAGAS, 0, F_RAGA, 0}, [G_LEAD] = {"KEYS SOUND", "SND", SOUNDS, 0, F_WORD, LEAD_}, [G_MEEND] = {"MEEND", "MEND", 20, 5, F_SEC, 0}, [G_BREATH] = {"BREATH", "BRTH", 20, 12, F_SEC, 0}};
 static const par_t SP[S_N] = {
     [S_RATIO] = {"RATIO", "RATO", 18, 0, F_RATIO, 0}, [S_BEAT] = {"BEAT", "BEAT", 160, 80, F_BEAT, 0}, [S_OCT] = {"OCTAVE", "OCT", 4, 2, F_OCT, 0}, [S_LEVEL] = {"STRING LEVEL", "LEVL", 20, 15, F_PCT, 0},
-    [S_PAN] = {"PAN", "PAN", 20, 10, F_MID, 0}, [S_ECHO] = {"ECHO SEND", "ECHO", 20, 10, F_PCT, 0}, [S_REV] = {"REVERB SEND", "REVB", 20, 10, F_PCT, 0}, [S_GLIDE] = {"GLIDE", "GLID", 20, 6, F_SEC, 0},
+    [S_PAN] = {"PAN", "PAN", 20, 10, F_MID, 0}, [S_ECHO] = {"ECHO SEND", "ECHO", 20, 10, F_PCT, 0}, [S_REV] = {"REVERB SEND", "RVRB", 20, 10, F_PCT, 0}, [S_GLIDE] = {"GLIDE", "GLID", 20, 6, F_SEC, 0},
     [S_SOUND] = {"SOUND", "SND", SOUNDS - 1, 0, F_WORD, SOUND_}, [S_TONE] = {"TONE", "TONE", 20, 12, F_PCT, 0}, [S_ATT] = {"ATTACK", "ATCK", 20, 9, F_SEC, 0}, [S_REL] = {"RELEASE", "RELS", 20, 10, F_SEC, 0},
     [S_LOW] = {"LOW", "LOW", 20, 10, F_MID, 0}, [S_HIGH] = {"HIGH", "HIGH", 20, 10, F_MID, 0}, [S_ODD] = {"ODD", "ODD", 20, 10, F_MID, 0}, [S_STR] = {"STRETCH", "STCH", 20, 0, F_OFF, 0},
     [S_BUZZ] = {"BUZZ", "BUZZ", 20, 15, F_OFF, 0}, [S_HGT] = {"HEIGHT", "HGHT", 20, 12, F_PCT, 0}, [S_FALL] = {"FALL", "FALL", 20, 10, F_PCT, 0}, [S_AIR] = {"AIR", "AIR", 20, 0, F_OFF, 0},

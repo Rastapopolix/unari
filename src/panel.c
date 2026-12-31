@@ -20,6 +20,7 @@ static drone_t old_; static u8 has_old, slot_used[SLOTS], due_; static drone_t s
 static const char *h_t, *h_s;                                 /* the help card, while OCT+ is held */
 static float mac[5][4]; static signed char mac_on = -1; static u8 mac_kept;
 static const struct { u8 g; signed char d; } MAC[5][4] = {{{G_BEATS, 20}, {G_SDEP, 20}, {G_SHD, 20}, {G_EWOB, 20}}, {{G_DRIVE, 20}, {G_GFB, 20}, {G_MOT, 20}, {G_AIR, 20}}, {{G_REVERB, 20}, {G_RDEC, 12}, {G_ECHO, 20}, {G_EFB, 12}}, {{G_PITCH, -24}, {G_PITCH, 24}, {G_WARP, 20}, {G_JIT, 20}}, {{G_TONE, -14}, {G_ETONE, -14}, {G_REVERB, 12}, {G_HISS, 14}}};
+static float t_sclick = -99;
 static void say(const char *s) { word_[0] = 0; cat(word_, s); t_word = t_; }
 static void keep_old(int key) { if (key >= 0 && key == un_key && t_ - t_un < 1.2f) { t_un = t_; return; } old_ = st; has_old = 1; un_key = key; t_un = t_; }      /* one step back: a knob's turn is one step */
 static int black(int k) { return 0x54A >> ((k + 5) % 12) & 1; }
@@ -61,8 +62,8 @@ static void knob(int j, int d)
     if (!home() || page_ == P_MIXAD) { t_page = t_; }
     if (code == X_SLOT) { slot_ = lim(slot_ + d, 0, slots_all() - 1); t_save = -99; }
     else if (code == X_KIND) { const int k = slot_ < SLOTS ? (d > 0 ? 0 : -1) : lim(kind_of(slot_ - SLOTS) + (d > 0 ? 1 : -1), -1, KINDS - 1); slot_ = k < 0 ? 0 : SLOTS + KIND_AT[k]; t_save = -99; }
-    else if (code == X_LOAD) { if (d > 0) { drone_t n = st; if (slot_ >= SLOTS) { made_load(slot_ - SLOTS); say("LOADED"); return; } else if (slot_used[slot_]) n = slots_[slot_]; else { say("EMPTY"); return; } keep_old(-1); load(&n); say("LOADED"); } }
-    else if (code == X_SAVE) { if (d > 0) { if (slot_ >= SLOTS) say("LOCKED"); else if (t_ - t_save < 1.5f) { slots_[slot_] = st; slot_used[slot_] = 1; due_ = 1; t_save = -99; say("SAVED"); } else { t_save = t_; say("SURE?"); } } }
+    else if (code == X_LOAD) { if (d > 0) { drone_t n = st; if (slot_ >= SLOTS) { made_load(slot_ - SLOTS); say("LOADED"); return; } else if (slot_used[slot_]) n = slots_[slot_]; else { say("EMPTY"); return; } keep_old(901 + slot_); load(&n); say("LOADED"); } }
+    else if (code == X_SAVE) { if (d > 0) { if (slot_ >= SLOTS) say("LOCKED"); else if (t_ - t_save < 1.5f) { if (t_ - t_sclick > 0.25f) { slots_[slot_] = st; slot_used[slot_] = 1; due_ = 1; t_save = -99; say(UN_SAVED); } } else { t_save = t_; say("SURE?"); } t_sclick = t_; } }
     else turn(code, d);
     mark_ = j + 1; t_knob = t_;
 }
@@ -215,7 +216,7 @@ EXPORT(panel) const u8 *panel(float dt)
     if (down_[B_UP] && !down_[B_SAVE] && (h_t || t_ - t_down[B_UP] > 0.4f)) { used_[B_UP] = 1; if (h_t) card(h_t, h_s, 0); else { card(PAGE[page_].name, HP[page_] ? HP[page_] : "TURN A KNOB, OR PRESS A BUTTON OR A KEY, TO READ WHAT IT DOES. NOTHING CHANGES UNTIL YOU LET GO.", 0); } }
     else if (down_[B_SAVE] && !used_[B_SAVE] && t_ - t_down[B_SAVE] > 0.5f) card("SAVE AND", H_SAVE, 0);
     else if (m >= 0) { used_[m] = 1; menu(m); }
-    else if (page_ == P_ABOUT) card("UNARI", UN_BUILD "\nBY THEO DAINIS\nMADE WITH CLAUDE\nGPL-3.0  " UN_ID "\n \nKNOB 1 LEFT: MARK\nRIGHT: THE MANUAL", 0);
+    else if (page_ == P_ABOUT) { char a[120]; a[0] = 0; cat(a, UN_BUILD "\nBY THEO DAINIS\nMADE WITH CLAUDE\nGPL-3.0  " UN_ID "\n"); if (load_) { cat(a, "LOAD "); cati(a, load_); cat(a, "%  H"); cati(a, cap_); cat(a, cores_ > 1 ? " 2C" : " 1C"); } else cat(a, " "); cat(a, "\nKNOB 1 LEFT: MARK\nRIGHT: THE MANUAL"); card("UNARI", a, 0); }
     else if (page_ == P_BOOK) { book_page(); own_ink = 1; }
     else if (page_ == P_LAND) { land_page(dt); own_ink = 1; }
     else if (page_ == P_WHO) { mark_page(); own_ink = 1; }
@@ -231,9 +232,9 @@ EXPORT(lights) const u8 *lights(void)
         const int w = nth(k), r = nt[w % nn], o = w / nn - 1 + oct_ + 2; *q = r == 0; for (int i = 0; i < STRINGS; i++) if (st.on[i] && st.s[i][S_RATIO] == r && st.s[i][S_OCT] == o) *q = 2; }
     return l;
 }
-static float out_[2][2048];
+static float out_[2][UN_MIXN];
 /* the settings, with what the held macros push */
-static void pushed(void)
+static SW_HOT void pushed(void)
 {
     for (int k = 0; k < G_N; k++) ge[k] = (float)st.g[k];
     for (int m = 0; m < 5; m++) for (int j = 0; j < 4; j++) { if (m != mac_on) { mac[m][j] *= 0.996f; if (mac[m][j] < 0.002f) mac[m][j] = 0; } if (mac[m][j] > 0) { const int g = MAC[m][j].g; ge[g] += mac[m][j] * (float)MAC[m][j].d; if (ge[g] < 0) ge[g] = 0; if (ge[g] > (float)GP[g].max) ge[g] = GP[g].max; } }
@@ -242,7 +243,7 @@ static void pushed(void)
 EXPORT(quiet) void quiet(int n) { while (n-- > 0) { pushed(); control(); for (int i = 0; i < STRINGS; i++) if (ru[i].live) for (int e = 0; e < 2; e++) for (int h = 0; h < HARM; h++) ru[i].o[e][h].a += (float)BLOCK * ru[i].o[e][h].da; } }
 EXPORT(mix) const float *mix(int n)                           /* n: a multiple of 32, at most 2048. Left, then right from 2048 on */
 {
-    for (int i = 0; i + BLOCK <= n && i < 2048; i += BLOCK) {
+    for (int i = 0; i + BLOCK <= n && i < UN_MIXN; i += BLOCK) {
         pushed();
         block(&out_[0][i], &out_[1][i]);
     }
@@ -269,3 +270,6 @@ EXPORT(show) void show(int p) { go(lim(p, 0, PAGES - 1)); }
 static int long_(const char *t) { if (!t) return 0; for (int n = 0; ; t++) { if (*t && *t != ' ' && *t != '\n') { if (++n > 19) return 1; } else n = 0; if (!*t) break; } return 0; }
 static int over(const char *t) { char o[9][20]; return t && (wrap(t, o, 8) > 7 || long_(t)); }
 EXPORT(cards) int cards(void) { int n = over(H_WHITE.s) + over(H_SAVE), m = 0; for (int i = 0; i < G_N; i++) { n += over(H_G[i]); m += !H_G[i]; } for (int i = 0; i < S_N; i++) { n += over(H_S[i]); m += !H_S[i]; } for (int i = 0; i < 11; i++) n += over(H_KEY[i].s); for (int i = 0; i < 14; i++) n += over(H_BTN[i].s); for (int i = 0; i < 3; i++) n += over(H_LEFT[i].s); for (int i = 0; i < PAGES; i++) n += over(HP[i]); return n * 100 + m; }
+/* for the FM-1's app: may a knob that is turned quickly take bigger steps? Only where there is far to go */
+EXPORT(far_) int far_(int r) { const int c = r < 3 ? NONE : PAGE[page_].k[r - 3]; return mac_on < 0 && c != NONE && (c < X_SLOT) && par(c)->max > 40 && par(c)->f != F_WORD; }
+EXPORT(hush) void hush(void) { play_ = 0; for (int i = 0; i < STRINGS; i++) { st.on[i] = 0; ru[i].live = 0; } delay_purge(&dl); }      /* (an update begins) */

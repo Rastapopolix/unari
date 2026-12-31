@@ -233,7 +233,7 @@ static SW_HOT void block(float *L, float *R)
 /* Short of time (the FM-1's app says how much of each half buffer went, in per cent, 345 times a second): the highest harmonics of every string fade out, four at a time, never
  * under eight; nothing stops and nothing clicks. They come back two by two, more slowly each time that turns out to be too soon */
 static int load_;
-static void shed_(int pct)
+static __attribute__((unused)) void shed_(int pct)      /* (not in the browser) */
 {
     enum { S = 345 }; static int over, calm, rest, wait = 2, back = 9999;
     load_ = pct > load_ ? pct : load_ - (tick_ & 15u ? 0 : load_ > pct);

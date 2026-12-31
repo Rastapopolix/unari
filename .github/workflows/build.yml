@@ -16,7 +16,7 @@ jobs:
       - run: |
           sudo apt-get update -q
           sudo apt-get install -y -q clang lld
-      - run: make && git diff --exit-code docs && make test && test -s docs/try/index.html && test -s docs/unari.wasm
+      - run: ! grep -rlE '^(<<<<<<<|>>>>>>>)' web/pages docs src && make && git diff --exit-code docs && make test && test -s docs/try/index.html && test -s docs/unari.wasm
       - uses: actions/upload-artifact@v4
         with: { name: site, path: docs }
   build:

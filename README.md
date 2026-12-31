@@ -6,7 +6,7 @@ A drone you play by tuning it, for the M-VAVE FM-1. **[Its page](https://rastapo
 
 *Unari* (うなり) is Japanese for the beating of two notes that are nearly in tune, and for a hum, a groan, a drone.
 
-**A browser version. There is nothing to install on an FM-1 yet.** Its own identity there will be `FM-1_627`, USB 12.01, SysEx `F0 7D 'U' 'N'`: no other firmware has them.
+**A first test build for the FM-1, not yet run on one**, and a browser version of the same code. [Install it](https://rastapopolix.github.io/unari/install/) from Chrome or Edge. On the FM-1 the drones you save last until it is switched off, and there is no MIDI, crow or USB host yet. Its identity is `FM-1_627`, USB 12.01, SysEx `F0 7D 'U' 'N'`: no other firmware has them.
 
 - **Six strings**, each tuned to SA by a pure ratio. BEAT pulls one out of tune, in beats a second. Turn it until the beating stops, or press LOCK.
 - **The screen is the tuning.** A string is a chain of petals: it turns while it beats and stands still when it is locked. Alone, it shows the lace of its overtones.
@@ -22,6 +22,8 @@ OCT+ held explains anything you touch.
 ## Building
 
 `make` (clang and lld) builds the instrument as WebAssembly, the browser version `docs/try/index.html` (one file) and the site's pages from `web/pages/`. `tools/site_art.py` draws the icons, `tools/about_qr.py` ABOUT's code. `make test` runs its tests (Node). `src/` is portable C, written for the FM-1: no libm, no malloc.
+
+`app/` is the FM-1's: Tessera's platform (a checkout of it in `tessera/`, the commit is in `.github/workflows/build.yml`) and thin hooks. `python3 tessera/tools/build.py --app .` makes the package; GitHub does it on every push. `tests/app_host.py` boots the whole firmware on a PC. Run `tools/names.py` after adding a name to `src/`. The odd strings and the reverb run on the FM-1's second core. If a drone asks too much, its highest harmonics fade out until there is time again; ABOUT shows the load, the harmonics and the cores.
 
 ## Credits
 

@@ -1,5 +1,6 @@
-name: Tests and site
-# The instrument's tests on every push. On main, the site goes live, the browser version with it: https://rastapopolix.github.io/unari/
+name: Tests, build and site
+# The instrument's tests, the whole firmware booted on a PC, then the FM-1 package with Tessera's platform. On main the site goes live with the package beside it,
+# so the install page can load it from its own address: https://rastapopolix.github.io/unari/
 on:
   push:
   workflow_dispatch:
@@ -15,12 +16,76 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q clang lld
       - run: make && git diff --exit-code docs && make test && test -s docs/try/index.html && test -s docs/unari.wasm
+      - uses: actions/upload-artifact@v4
+        with: { name: site, path: docs }
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      JIELI_TOOLCHAIN: ${{ github.workspace }}/.deps/jieli/toolchain
+      AC79_SDK: ${{ github.workspace }}/.deps/sdk
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Rastapopolix/tessera
+          ref: 53e1035ab2e68e2853a67690be1d9325b9318ccb
+          path: tessera
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libharfbuzz-dev libfribidi-dev libraqm-dev clang
+          python -m pip install -q Pillow
+      - run: |
+          python3 tools/names.py --check
+          python3 tests/app_host.py tests/app_test.c build/app_test && ./build/app_test
+      - uses: actions/cache@v4
+        with:
+          path: .deps
+          key: jieli-linux-sdk-d179b448-v1
+      - name: Fetch pinned SDK and toolchain
+        run: |
+          [ -x "$JIELI_TOOLCHAIN/pi32v2/bin/clang" ] || tessera/tools/get_toolchain.sh "$GITHUB_WORKSPACE/.deps/jieli"
+          [ -d "$AC79_SDK/.git" ] || git clone -q --depth 1 --branch AC79NN_SDK_V1.2.1_2023-12-13 https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK.git "$AC79_SDK"
+      - name: Build
+        shell: bash
+        env:
+          MELODEE_DUAL_CORE: '1'
+        run: |
+          set -o pipefail
+          echo "#define UN_BUILD \"BUILD $GITHUB_RUN_NUMBER\"" > app/build_no.h
+          python3 tessera/tools/build.py --app . 2>&1 | tee build.log || { echo "::error title=The build::$(grep -E 'ld:|error|FAIL|budget' build.log | tail -n 8 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"; exit 1; }
+          echo "::notice title=The build::$(tail -n 14 build.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+          echo "::notice title=RAM code that calls flash::$(python3 tools/audio_calls.py tessera/build/melodee.dis | awk '{printf "%s%%0A", $0}')"
+      - run: node tests/package_test.mjs "$(ls tessera/build/unari*.fwsc | head -1)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unari
+          path: |
+            tessera/build/unari*.fwsc
+            tessera/build/melodee.dis
+            build.log
+  pages:
+    needs: [test, build]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: site, path: site }
+      - uses: actions/download-artifact@v4
+        with: { name: unari, path: pkg }
+      - run: |
+          f=$(find pkg -name 'unari*.fwsc' | head -1); [ -n "$f" ]
+          cp "$f" site/unari.fwsc
+          printf '{"build":"%s","commit":"%s","builtAt":"%s"}\n' "$GITHUB_RUN_NUMBER" "$GITHUB_SHA" "$(date -u '+%Y-%m-%d %H:%M UTC')" > site/build.json
       # (here, not in the job below: there the deploy can look for it before GitHub lists it, and a second try finds two)
       - uses: actions/upload-pages-artifact@v3
-        with: { path: docs }
-  pages:
-    needs: test
-    if: github.ref == 'refs/heads/main'
+        with: { path: site }
+  deploy:
+    needs: pages
     runs-on: ubuntu-22.04
     concurrency: pages
     permissions:

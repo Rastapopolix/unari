@@ -11,9 +11,13 @@ typedef uint8_t u8; typedef int16_t i16; typedef uint32_t u32;
 void *memcpy(void *d, const void *s, unsigned n) { u8 *a = d; const u8 *b = s; while (n--) *a++ = *b++; return d; }
 void *memset(void *d, int c, unsigned n) { u8 *a = d; while (n--) *a++ = (u8)c; return d; }
 #endif
-#ifndef EXPORT
+#ifndef UN_DEVICE                                            /* the FM-1's app (app/app.c) has its own of these */
 #define EXPORT(n) __attribute__((export_name(#n)))
 #define UN_BUILD "BROWSER"
+#define UN_MIXN 2048                                         /* the longest mix() */
+#define UN_SUBMIT(f) 0                                       /* the second core: takes f, or 0; and waits for it, 0 if it never came */
+#define UN_JOIN() 1
+#define UN_SAVED "SAVED"
 #endif
 /* its own, no other FM-1 firmware's: what it calls itself to an installer, its USB bcdDevice, and the two letters after F0 7D */
 #define UN_ID "FM-1_627"

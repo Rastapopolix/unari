@@ -2,7 +2,7 @@
  * four over a picture, the tabs, the menu, the cards. The middle is Unari's own: the strings as a rosette. Part of unari.c's unit. */
 #include "font.h"
 enum { N = 120, CX = 60, CY = 61 };
-static u8 px[N * N];
+static u8 px[N * N] SW_POOL;
 static int slen(const char *s) { int n = 0; while (s[n]) n++; return n; }
 static char *cat(char *o, const char *s) { while (*o) o++; while (*s) *o++ = *s++; *o = 0; return o; }
 static char *cati(char *o, int v) { char b[8]; int n = 0; while (*o) o++; if (v < 0) { *o++ = '-'; v = -v; } do b[n++] = (char)('0' + v % 10); while (v /= 10); while (n) *o++ = b[--n]; *o = 0; return o; }

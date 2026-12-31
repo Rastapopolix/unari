@@ -64,10 +64,11 @@ static float han(int l, float *v)
 /* each block: what each pattern strikes now */
 static void strikes(void)
 {
-    const float dt = (float)BLOCK / SR; const int mot = mot_ < k_mot; k_mot = mot_;
+    const float dt = (float)BLOCK / SR; const int mot = mot_ < k_mot; k_mot = mot_; const int came_home = ge[G_TIDE] > 0 && td_was < 0.955f && td_ >= 0.955f; td_was = td_;      /* the tide is in: every string pure */
     for (int j = 0; j < STRINGS; j++) for (int h = (int)(tick_ & 15u); h < HARM; h += 16) { rg_[j][h] *= 0.9957f; if (rg_[j][h] < 1e-5f) rg_[j][h] = 0; }      /* the answer dies away in 2.7 s */
     if (!play_ || braking) { k_was = 0; for (int l = 0; l < LANES; l++) ln_[l].late = 0; return; }
     if (!k_was) { k_was = 1; for (int l = 0; l < LANES; l++) { ln_[l].t = 0.02f; ln_[l].step = 0; ln_[l].stage = 0; ln_[l].left = 3; ln_[l].round = 0; ln_[l].late = 0; } for (int j = 0; j < STRINGS; j++) k_turn[j] = (int)ru[j].turn; }
+    if (came_home) { const int at = st.g[G_TAT]; if (at == 1) { for (int j = 0; j < STRINGS; j++) if (st.on[j] && !ru[j].temp) pluck(j, 0.8f); } else if (at) strike(at - 2, 1.0f, 1.0f); }
     int came = 0; for (int j = 0; j < STRINGS; j++) { const int t = (int)ru[j].turn; if (t != k_turn[j]) { k_turn[j] = t; if (sounds_like(j) && !ru[j].still && fm_fabsf(beat_now(j)) < 12.0f) came |= 1 << j; } }
     for (int l = 0; l < LANES; l++) {
         const int p = st.g[LG(l, G_KPAT)], steps = st.g[LG(l, G_KSTP)] + 1, hits = st.g[LG(l, G_KHIT)]; const float lo = k20(ge[LG(l, G_KLOO)]), sp = ge[LG(l, G_KSPD)]; float v = 0;

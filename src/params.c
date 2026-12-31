@@ -4,7 +4,7 @@ enum { STRINGS = 6, HARM = 32 };
 enum { G_BEATS, G_TONE, G_ECHO, G_REVERB, G_STR, G_AIR, G_KEYS, G_SRATE, G_SDEP, G_SDEST, G_SSPR, G_SHR, G_SHD, G_ETIME, G_EFB, G_ETONE, G_EWOB, G_RDEC, G_RSIZE, G_RDAMP, G_CHO,
        G_WARP, G_JIT, G_HISS, G_SAT, G_DRIVE, G_GFB, G_MOT, G_MRATE, G_CYC, G_ORD, G_LOOSE, G_FORCE, G_AUTO, G_EVERY, G_RANGE, G_TIMER, G_KMODE, G_LIMIT, G_SA, G_FINE, G_TUNING,
        G_NAMES, G_FLOOR, G_LOCK, G_PITCH, G_RAGA, G_LEAD, G_MEEND, G_BREATH, G_CUT, G_RES, G_LRATE, G_LDEP,
-       G_KPAT, G_KSND, G_KSPD, G_KLEV, G_KSTP, G_KHIT, G_KLOO, G_KTONE, G_KB, G_ANS = G_KB + 8, G_KECHO, G_KREV, G_KWID, /* (strike A's eight, then B's) */
+       G_KPAT, G_KSND, G_KSPD, G_KLEV, G_KSTP, G_KHIT, G_KLOO, G_KTONE, G_KB, G_ANS = G_KB + 8, G_KECHO, G_KREV, G_KWID, /* (strike A's eight, then B's) */ G_TIDE, G_TTIME, G_TAT,
        G_N, G_N1 = G_RAGA, G_N2 = G_BREATH, G_N3 = G_CUT, G_N4 = G_KPAT };      /* G_N1 to G_N4: how many the browser versions that did not say had */
 enum { S_RATIO, S_BEAT, S_OCT, S_LEVEL, S_PAN, S_ECHO, S_REV, S_GLIDE, S_SOUND, S_TONE, S_ATT, S_REL, S_LOW, S_HIGH, S_ODD, S_STR, S_BUZZ, S_HGT, S_FALL, S_AIR, S_TO, S_AMT, S_TIME, S_N };
 enum { TANPURA, REED, BOW, VOICE, SINE, BOWL, METAL, SITAR, SAROD, VEENA, SANTOOR, SARANGI, BANSURI, SHEHNAI, CHANT, SHOMYO, HORN, SHO, SOUNDS };
@@ -27,7 +27,7 @@ static const par_t GP[G_N] = {
     [G_DRIVE] = {"DRIVE", "DRIV", 20, 0, F_OFF, 0}, [G_GFB] = {"GRIND FEEDBACK", "FDBK", 20, 0, F_OFF, 0}, [G_MOT] = {"MOTOR", "MOTR", 20, 0, F_OFF, 0}, [G_MRATE] = {"MOTOR RATE", "RATE", 20, 7, F_HZ, 0},
     [G_CYC] = {"CYCLE", "CYCL", 20, 8, F_SEC, 0}, [G_ORD] = {"ORDER", "ORDR", 5, 0, F_WORD, W("ROUND", "UP", "DOWN", "RAND", "ALL", "STRUM")}, [G_LOOSE] = {"LOOSE", "LOOS", 20, 6, F_PCT, 0}, [G_FORCE] = {"FORCE", "FRCE", 20, 15, F_PCT, 0},
     [G_AUTO] = {"AUTO", "AUTO", 1, 0, F_WORD, W("OFF", "ON")}, [G_EVERY] = {"EVERY", "EVRY", 20, 8, F_SEC, 0}, [G_RANGE] = {"RANGE", "RNGE", 20, 8, F_PCT, 0}, [G_TIMER] = {"TIMER", "TIMR", 5, 0, F_MIN, 0},
-    [G_KMODE] = {"KEYS MODE", "MODE", 1, 0, F_WORD, W("ADD", "PLAY")}, [G_LIMIT] = {"LIMIT", "LIMT", 2, 1, F_WORD, W("3", "5", "7")}, [G_SA] = {"SA", "SA", 24, 12, F_NOTE, 0}, [G_FINE] = {"SA FINE", "FINE", 100, 50, F_CENT, 0},
+    [G_KMODE] = {"KEYS MODE", "MODE", 1, 0, F_WORD, W("ADD", "PLAY")}, [G_LIMIT] = {"LIMIT", "LIMT", 3, 1, F_WORD, W("3", "5", "7", "UNDER")}, [G_SA] = {"SA", "SA", 24, 12, F_NOTE, 0}, [G_FINE] = {"SA FINE", "FINE", 100, 50, F_CENT, 0},
     [G_TUNING] = {"TUNING", "TUNE", 5, 0, F_WORD, W("OWN", "PA", "MA", "NI", "SA", "SCALE")}, [G_NAMES] = {"NAMES", "NAME", 1, 0, F_WORD, W("3/2", "PA")}, [G_FLOOR] = {"FLOOR", "FLOR", 20, 20, F_PCT, 0}, [G_LOCK] = {"LOCK TIME", "LOCK", 20, 9, F_SEC, 0},
     [G_PITCH] = {"PITCH", "PTCH", 48, 24, F_MID, 0}, [G_RAGA] = {"SCALE", "SCL", RAGAS, 0, F_RAGA, 0}, [G_LEAD] = {"KEYS SOUND", "SND", SOUNDS, 0, F_WORD, LEAD_}, [G_MEEND] = {"MEEND", "MEND", 20, 5, F_SEC, 0}, [G_BREATH] = {"BREATH", "BRTH", 20, 12, F_SEC, 0},
     [G_CUT] = {"CUTOFF", "CUT", 48, 48, F_CUT, 0}, [G_RES] = {"RESONANCE", "RES", 20, 4, F_PCT, 0}, [G_LRATE] = {"LFO RATE", "RATE", 20, 6, F_SEC, 0}, [G_LDEP] = {"LFO DEPTH", "DPTH", 20, 0, F_OFF, 0},
@@ -35,7 +35,8 @@ static const par_t GP[G_N] = {
     [G_KSTP] = {"STEPS A", "STEP", 15, 15, F_STEP, 0}, [G_KHIT] = {"HITS A", "HITS", 16, 5, F_NUM, 0}, [G_KLOO] = {"LOOSE A", "LOOS", 20, 4, F_PCT, 0}, [G_KTONE] = {"TONE A", "TONE", 20, 10, F_MID, 0},
     [G_KPAT + 8] = {"PATTERN B", "PTRN", 6, 0, F_WORD, PAT_}, [G_KSND + 8] = {"STRIKE B", "SND", 10, 6, F_WORD, HIT_}, [G_KSPD + 8] = {"SPEED B", "SPD", 20, 10, F_SPD, 0}, [G_KLEV + 8] = {"LEVEL B", "LEVL", 20, 14, F_PCT, 0},
     [G_KSTP + 8] = {"STEPS B", "STEP", 15, 15, F_STEP, 0}, [G_KHIT + 8] = {"HITS B", "HITS", 16, 5, F_NUM, 0}, [G_KLOO + 8] = {"LOOSE B", "LOOS", 20, 4, F_PCT, 0}, [G_KTONE + 8] = {"TONE B", "TONE", 20, 10, F_MID, 0},
-    [G_ANS] = {"ANSWER", "ANSW", 20, 8, F_OFF, 0}, [G_KECHO] = {"STRIKE ECHO", "ECHO", 20, 5, F_PCT, 0}, [G_KREV] = {"STRIKE REVERB", "RVRB", 20, 9, F_PCT, 0}, [G_KWID] = {"STRIKE WIDTH", "WIDE", 20, 8, F_PCT, 0}};
+    [G_ANS] = {"ANSWER", "ANSW", 20, 8, F_OFF, 0}, [G_KECHO] = {"STRIKE ECHO", "ECHO", 20, 5, F_PCT, 0}, [G_KREV] = {"STRIKE REVERB", "RVRB", 20, 9, F_PCT, 0}, [G_KWID] = {"STRIKE WIDTH", "WIDE", 20, 8, F_PCT, 0},
+    [G_TIDE] = {"TIDE", "TIDE", 20, 0, F_OFF, 0}, [G_TTIME] = {"TIDE TIME", "TIME", 20, 10, F_SEC, 0}, [G_TAT] = {"AT REST", "REST", 3, 0, F_WORD, W("OFF", "PLUCK", "A", "B")}};
 static const par_t SP[S_N] = {
     [S_RATIO] = {"RATIO", "RATO", 18, 0, F_RATIO, 0}, [S_BEAT] = {"BEAT", "BEAT", 160, 80, F_BEAT, 0}, [S_OCT] = {"OCTAVE", "OCT", 4, 2, F_OCT, 0}, [S_LEVEL] = {"STRING LEVEL", "LEVL", 20, 15, F_PCT, 0},
     [S_PAN] = {"PAN", "PAN", 20, 10, F_MID, 0}, [S_ECHO] = {"ECHO SEND", "ECHO", 20, 10, F_PCT, 0}, [S_REV] = {"REVERB SEND", "RVRB", 20, 10, F_PCT, 0}, [S_GLIDE] = {"GLIDE", "GLID", 20, 6, F_SEC, 0},
@@ -49,7 +50,7 @@ typedef struct { u8 n, d, p; const char *s; } rat_t;
 static const rat_t RAT[19] = {{1, 1, 3, "SA"}, {16, 15, 5, "re"}, {9, 8, 3, "RE"}, {8, 7, 7, "RE+"}, {7, 6, 7, "ga-"}, {6, 5, 5, "ga"}, {5, 4, 5, "GA"}, {9, 7, 7, "GA+"}, {4, 3, 3, "MA"}, {7, 5, 7, "ma-"}, {45, 32, 5, "ma"},
     {3, 2, 3, "PA"}, {14, 9, 7, "dh-"}, {8, 5, 5, "dha"}, {5, 3, 5, "DHA"}, {7, 4, 7, "ni-"}, {16, 9, 3, "ni"}, {9, 5, 5, "ni+"}, {15, 8, 5, "NI"}};
 enum { R_SA = 0, R_GA = 6, R_MA = 8, R_PA = 11, R_7 = 15, R_NI = 18 };
-static const u8 KEYS_[3][7] = {{0, 2, 8, 11, 16}, {0, 2, 6, 8, 11, 14, 18}, {0, 2, 4, 8, 11, 14, 15}}, KEYS_N[3] = {5, 7, 7};      /* what the white keys play, at each LIMIT */
+static const u8 KEYS_[4][7] = {{0, 2, 8, 11, 16}, {0, 2, 6, 8, 11, 14, 18}, {0, 2, 4, 8, 11, 14, 15}, {0, 1, 3, 8, 13, 16}}, KEYS_N[4] = {5, 7, 7, 6};      /* what the white keys play, at each LIMIT */
 /* the scales: the ten thaats, then ragas. Which notes a raga has is not the raga: how it moves among them is yours. first: what the tanpura's first string is, for it.
  * Notes as places in RAT, pure as the family of 2, 3 and 5 has them. FIXED: only add to the end */
 #define N7(a, b, c, d, e, f, g) {a, b, c, d, e, f, g}, 7
@@ -74,7 +75,8 @@ static drone_t st;
 /* the built-in drones. A string: ratio, octave (-2 .. 2), beats x 10, sound, level, pan. Then up to six of the drone's own settings */
 /* what the keys, RATIO and AUTO have to choose from: the raga's notes, or LIMIT's ratios */
 static int notes_(const u8 **o) { const int r = st.g[G_RAGA]; if (r) { *o = RAGA[r - 1].n; return RAGA[r - 1].c; } *o = KEYS_[st.g[G_LIMIT]]; return KEYS_N[st.g[G_LIMIT]]; }
-static int allowed(int q) { static const u8 L[3] = {3, 5, 7}; const int r = st.g[G_RAGA]; if (!r) return RAT[q].p <= L[st.g[G_LIMIT]]; for (int i = 0; i < RAGA[r - 1].c; i++) if (RAGA[r - 1].n[i] == q) return 1; return 0; }
+/* UNDER: the overtones' ratios upside down, 8/7, 4/3, 8/5, the undertones of an SA above; and 16/15 and 16/9 */
+static int allowed(int q) { static const u8 L[3] = {3, 5, 7}; const int r = st.g[G_RAGA]; if (!r && st.g[G_LIMIT] == 3) { for (int i = 0; i < 6; i++) if (KEYS_[3][i] == q) return 1; return 0; } if (!r) return RAT[q].p <= L[st.g[G_LIMIT]]; for (int i = 0; i < RAGA[r - 1].c; i++) if (RAGA[r - 1].n[i] == q) return 1; return 0; }
 typedef struct { const char *name; struct { signed char r, o, b, k, l, p; } s[STRINGS]; struct { u8 k; signed char v; } g[7]; } made_t;
 #define NO {-1, 0, 0, 0, 0, 0}
 #define TAN(f) {{R_SA, -1, 0, TANPURA, 15, 10}, {f, -1, 0, TANPURA, 15, 7}, {R_SA, 0, 0, TANPURA, 14, 9}, {R_SA, 0, 5, TANPURA, 14, 12}, NO, NO}

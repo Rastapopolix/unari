@@ -441,12 +441,21 @@
 #pragma push_macro("G_STR")
 #undef G_STR
 #define G_STR un_G_STR
+#pragma push_macro("G_TAT")
+#undef G_TAT
+#define G_TAT un_G_TAT
+#pragma push_macro("G_TIDE")
+#undef G_TIDE
+#define G_TIDE un_G_TIDE
 #pragma push_macro("G_TIMER")
 #undef G_TIMER
 #define G_TIMER un_G_TIMER
 #pragma push_macro("G_TONE")
 #undef G_TONE
 #define G_TONE un_G_TONE
+#pragma push_macro("G_TTIME")
+#undef G_TTIME
+#define G_TTIME un_G_TTIME
 #pragma push_macro("G_TUNING")
 #undef G_TUNING
 #define G_TUNING un_G_TUNING
@@ -759,6 +768,9 @@
 #pragma push_macro("P_TAPE")
 #undef P_TAPE
 #define P_TAPE un_P_TAPE
+#pragma push_macro("P_TIDE")
+#undef P_TIDE
+#define P_TIDE un_P_TIDE
 #pragma push_macro("P_USB")
 #undef P_USB
 #define P_USB un_P_USB
@@ -1302,6 +1314,9 @@
 #pragma push_macro("ease_")
 #undef ease_
 #define ease_ un_ease_
+#pragma push_macro("ebb")
+#undef ebb
+#define ebb un_ebb
 #pragma push_macro("ein_")
 #undef ein_
 #define ein_ un_ein_
@@ -2140,6 +2155,9 @@
 #pragma push_macro("secs_strike")
 #undef secs_strike
 #define secs_strike un_secs_strike
+#pragma push_macro("secs_tide")
+#undef secs_tide
+#define secs_tide un_secs_tide
 #pragma push_macro("sel_")
 #undef sel_
 #define sel_ un_sel_
@@ -2311,6 +2329,12 @@
 #pragma push_macro("tc")
 #undef tc
 #define tc un_tc
+#pragma push_macro("td_")
+#undef td_
+#define td_ un_td_
+#pragma push_macro("td_was")
+#undef td_was
+#define td_was un_td_was
 #pragma push_macro("temp_")
 #undef temp_
 #define temp_ un_temp_
@@ -2323,6 +2347,12 @@
 #pragma push_macro("tick_")
 #undef tick_
 #define tick_ un_tick_
+#pragma push_macro("tide")
+#undef tide
+#define tide un_tide
+#pragma push_macro("tide_pic")
+#undef tide_pic
+#define tide_pic un_tide_pic
 #pragma push_macro("tm_left")
 #undef tm_left
 #define tm_left un_tm_left

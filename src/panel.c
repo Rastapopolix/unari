@@ -3,7 +3,7 @@
  * Buttons: FX SEL ENV LFO EDIT GLO HOME SAVE ARP SEQ PLAY REC OCT- OCT+. Roles: SELECT ALGORITHM PRESETS KNOB 1 .. 4. Key 0 is F3 */
 enum { B_FX, B_SEL, B_ENV, B_LFO, B_EDIT, B_GLO, B_HOME, B_SAVE, B_ARP, B_SEQ, B_PLAY, B_REC, B_DN, B_UP };
 enum { P_DRONE, P_MIX, P_MIXAD, P_MIXEF, P_STRING, P_STRING2, P_VOICE, P_HARM, P_BUZZ, P_MORPH, P_SWAY, P_SHIM, P_ECHO, P_SPACE, P_TAPE, P_GRIND, P_PLUCK, P_AUTO, P_KEYS, P_RAGA, P_KEYS2, P_LAND, P_ABOUT, P_WHO, P_BOOK, P_PRESETS, PAGES };
-enum { X_LEVEL = 200, X_SLOT = 210, X_LOAD, X_SAVE, X_KIND, NONE = -1 };
+enum { X_LEVEL = 200, X_SLOT = 210, X_LOAD, X_SAVE, X_KIND, X_GROUP, NONE = -1 };
 #define S(k) (100 + (k))
 static const struct { const char *name; u8 b; i16 k[4]; } PAGE[PAGES] = {
     [P_DRONE] = {"DRONE", B_HOME, {G_BEATS, G_TONE, G_ECHO, G_REVERB}}, [P_MIX] = {"MIX", B_HOME, {G_STR, G_AIR, G_KEYS, NONE}}, [P_MIXAD] = {"MIX A-D", B_HOME, {X_LEVEL, X_LEVEL + 1, X_LEVEL + 2, X_LEVEL + 3}}, [P_MIXEF] = {"MIX E-F", B_HOME, {X_LEVEL + 4, X_LEVEL + 5, NONE, NONE}},
@@ -11,7 +11,7 @@ static const struct { const char *name; u8 b; i16 k[4]; } PAGE[PAGES] = {
     [P_VOICE] = {"VOICE", B_EDIT, {S(S_SOUND), S(S_TONE), S(S_ATT), S(S_REL)}}, [P_HARM] = {"HARMONICS", B_EDIT, {S(S_LOW), S(S_HIGH), S(S_ODD), S(S_STR)}}, [P_BUZZ] = {"BUZZ", B_EDIT, {S(S_BUZZ), S(S_HGT), S(S_FALL), S(S_AIR)}},
     [P_MORPH] = {"MORPH", B_ENV, {S(S_TO), S(S_AMT), S(S_TIME), G_BREATH}}, [P_SWAY] = {"SWAY", B_LFO, {G_SRATE, G_SDEP, G_SDEST, G_SSPR}}, [P_SHIM] = {"SHIMMER", B_LFO, {G_SHR, G_SHD, NONE, NONE}},
     [P_ECHO] = {"ECHO", B_FX, {G_ETIME, G_EFB, G_ETONE, G_EWOB}}, [P_SPACE] = {"SPACE", B_FX, {G_RDEC, G_RSIZE, G_RDAMP, G_CHO}}, [P_TAPE] = {"TAPE", B_FX, {G_WARP, G_JIT, G_HISS, G_SAT}}, [P_GRIND] = {"GRIND", B_FX, {G_DRIVE, G_GFB, G_MOT, G_MRATE}},
-    [P_PLUCK] = {"PLUCK", B_SEQ, {G_CYC, G_ORD, G_LOOSE, G_FORCE}}, [P_AUTO] = {"AUTO", B_SEQ, {G_AUTO, G_EVERY, G_RANGE, G_TIMER}}, [P_KEYS] = {"KEYS", B_SEL, {G_KMODE, G_LIMIT, G_SA, G_FINE}}, [P_RAGA] = {"SCALE", B_SEL, {G_RAGA, G_TUNING, G_NAMES, NONE}}, [P_KEYS2] = {"KEYS 2", B_SEL, {G_LEAD, G_MEEND, G_FLOOR, G_LOCK}},
+    [P_PLUCK] = {"PLUCK", B_SEQ, {G_CYC, G_ORD, G_LOOSE, G_FORCE}}, [P_AUTO] = {"AUTO", B_SEQ, {G_AUTO, G_EVERY, G_RANGE, G_TIMER}}, [P_KEYS] = {"KEYS", B_SEL, {G_KMODE, G_LIMIT, G_SA, G_FINE}}, [P_RAGA] = {"SCALE", B_SEL, {X_GROUP, G_RAGA, G_TUNING, G_NAMES}}, [P_KEYS2] = {"KEYS 2", B_SEL, {G_LEAD, G_MEEND, G_FLOOR, G_LOCK}},
     [P_LAND] = {"LANDSCAPE", B_GLO, {G_BEATS, G_TONE, G_ECHO, G_REVERB}}, [P_ABOUT] = {"ABOUT", B_GLO, {NONE, NONE, NONE, NONE}}, [P_WHO] = {"THE MARK", B_GLO, {NONE, NONE, NONE, NONE}}, [P_BOOK] = {"MANUAL", B_GLO, {NONE, NONE, NONE, NONE}}, [P_PRESETS] = {"PRESETS", B_SAVE, {X_SLOT, X_LOAD, X_SAVE, X_KIND}}};
 #undef S
 static u8 page_, back_ = P_DRONE, last_[14] = {P_ECHO, P_KEYS, P_MORPH, P_SWAY, P_VOICE, P_LAND, P_DRONE, P_PRESETS, P_STRING, P_PLUCK}, down_[14], used_[14], keyd_[27], rec_, stay_ = 0;      /* stay_: PAGE TIME */
@@ -54,6 +54,9 @@ static int kind_of(int m) { int k = KINDS - 1; while (k && m < KIND_AT[k]) k--; 
 static void made_load(int m) { drone_t n = st; keep_old(900); drone_made(&n, m); load(&n); slot_ = SLOTS + m; kind_ = (u8)kind_of(m); kind_last[kind_] = (u8)(m - KIND_AT[kind_]); }
 static void kind_go(int d) { kind_ = (u8)lim(kind_ + d, 0, KINDS - 1); made_load(KIND_AT[kind_] + kind_last[kind_]); say(KIND_[kind_]); }
 static void kind_next(int d) { const int a = KIND_AT[kind_], n = KIND_AT[kind_ + 1] - a, m = a + (kind_last[kind_] + d + n) % n; made_load(m); say(MADE[m].name); }
+/* SCALE's groups: none, the ten thaats, the ragas, Japan's. Where each begins among G_RAGA's; one added at the end of those goes in the last, or gets a group */
+enum { RGROUPS = 4 }; static const char *const RG_[RGROUPS] = {"NONE", "THAATS", "RAGAS", "JAPAN"}; static const u8 RG_AT[RGROUPS + 1] = {0, 1, 11, INDIAN + 1, RAGAS + 1};
+static int rgroup(void) { int k = 0; while (st.g[G_RAGA] >= RG_AT[k + 1]) k++; return k; }
 static void knob(int j, int d)
 {
     const int code = PAGE[page_].k[j];
@@ -62,6 +65,7 @@ static void knob(int j, int d)
     if (!home() || page_ == P_MIXAD) { t_page = t_; }
     if (code == X_SLOT) { slot_ = lim(slot_ + d, 0, slots_all() - 1); t_save = -99; }
     else if (code == X_KIND) { const int k = slot_ < SLOTS ? (d > 0 ? 0 : -1) : lim(kind_of(slot_ - SLOTS) + (d > 0 ? 1 : -1), -1, KINDS - 1); slot_ = k < 0 ? 0 : SLOTS + KIND_AT[k]; t_save = -99; }
+    else if (code == X_GROUP) turn(G_RAGA, RG_AT[lim(rgroup() + (d > 0 ? 1 : -1), 0, RGROUPS - 1)] - st.g[G_RAGA]);
     else if (code == X_LOAD) { if (d > 0) { drone_t n = st; if (slot_ >= SLOTS) { made_load(slot_ - SLOTS); say("LOADED"); return; } else if (slot_used[slot_]) n = slots_[slot_]; else { say("EMPTY"); return; } keep_old(901 + slot_); load(&n); say("LOADED"); } }
     else if (code == X_SAVE) { if (d > 0) { if (slot_ >= SLOTS) say("LOCKED"); else if (t_ - t_save < 1.5f) { if (t_ - t_sclick > 0.25f) { slots_[slot_] = st; slot_used[slot_] = 1; due_ = 1; t_save = -99; say(UN_SAVED); } } else { t_save = t_; say("SURE?"); } t_sclick = t_; } }
     else turn(code, d);
@@ -133,7 +137,7 @@ EXPORT(enc) void enc(int r, int d)
 {
     if (d) touched();
     if (!d) return;
-    if (down_[B_UP] && !down_[B_SAVE]) { if (r < 3) help_for(H_LEFT[r].t, H_LEFT[r].s); else { const int c = PAGE[page_].k[r - 3]; if (c == NONE) help_for("NOTHING HERE", "THIS KNOB DOES NOTHING ON THIS PAGE."); else if (c == X_SLOT) help_for("PRESET", "SEVEN OF YOUR OWN, THEN THE BUILT-IN ONES."); else if (c == X_KIND) help_for("KIND", "INDIA, AMBIENT, INDUSTRIAL, TIBET, JAPAN. ANYWHERE: SAVE HELD AND SELECT."); else if (c == X_LOAD) help_for("LOAD", "RIGHT: THE DRONE TURNS INTO THIS ONE."); else if (c == X_SAVE) help_for("SAVE", "RIGHT TWICE: KEEPS THE DRONE HERE."); else help_for(par(c)->name, c >= X_LEVEL ? H_S[S_LEVEL] : c >= 100 ? H_S[c - 100] : H_G[c]); } return; }
+    if (down_[B_UP] && !down_[B_SAVE]) { if (r < 3) help_for(H_LEFT[r].t, H_LEFT[r].s); else { const int c = PAGE[page_].k[r - 3]; if (c == NONE) help_for("NOTHING HERE", "THIS KNOB DOES NOTHING ON THIS PAGE."); else if (c == X_SLOT) help_for("PRESET", "SEVEN OF YOUR OWN, THEN THE BUILT-IN ONES."); else if (c == X_GROUP) help_for("GROUP", "NO SCALE, THE THAATS, THE RAGAS, OR JAPAN'S. EACH FROM ITS FIRST."); else if (c == X_KIND) help_for("KIND", "INDIA, AMBIENT, INDUSTRIAL, TIBET, JAPAN. ANYWHERE: SAVE HELD AND SELECT."); else if (c == X_LOAD) help_for("LOAD", "RIGHT: THE DRONE TURNS INTO THIS ONE."); else if (c == X_SAVE) help_for("SAVE", "RIGHT TWICE: KEEPS THE DRONE HERE."); else help_for(par(c)->name, c >= X_LEVEL ? H_S[S_LEVEL] : c >= 100 ? H_S[c - 100] : H_G[c]); } return; }
     for (int b = 0; b < 10; b++) if (b != B_SAVE && down_[b]) { u8 l[8]; const int n = pages_of(b, l); used_[b] = 1; t_down[b] = t_ - 1.0f; for (int i = 0; i < n; i++) if (l[i] == page_) { go(l[lim(i + (d > 0 ? 1 : -1), 0, n - 1)]); break; } return; }
     if (down_[B_DN]) used_[B_DN] = 1;
     if (down_[B_SAVE] && r < 2) { used_[B_SAVE] = 1; if (r) kind_next(d > 0 ? 1 : -1); else kind_go(d > 0 ? 1 : -1); return; }
@@ -145,15 +149,19 @@ EXPORT(enc) void enc(int r, int d)
 }
 /* ---- the screen ---- */
 static float dial_of(int code) { if (code == X_SLOT) return (float)slot_ / (float)(slots_all() - 1); if (code >= X_SLOT) return 0; return (float)*place(code) / (float)par(code)->max; }
-static const char *lab_of(int code) { static const char *const L[6] = {"A", "B", "C", "D", "E", "F"}; return code == NONE ? "" : code == X_SLOT ? "SLOT" : code == X_LOAD ? "LOAD" : code == X_SAVE ? "SAVE" : code == X_KIND ? "KIND" : code >= X_LEVEL ? L[code - X_LEVEL] : par(code)->lab; }
-static void val_of(char *o, int code) { o[0] = 0; if (code == X_SLOT) { if (slot_ < SLOTS) cati(o, slot_ + 1); else { o[0] = (char)('A' + slot_ - SLOTS); o[1] = 0; } } else if (code == X_KIND) { static const char *const K_[KINDS] = {"INDI", "AMBI", "INDU", "TIBT", "JAPN"}; cat(o, slot_ < SLOTS ? "OWN" : K_[kind_of(slot_ - SLOTS)]); } else if (code >= X_SLOT) cat(o, code == X_SAVE && t_ - t_save < 1.5f ? "SURE" : "TURN"); else value_text(o, code >= X_LEVEL ? 100 + S_LEVEL : code, *place(code)); }
+static const char *lab_of(int code) { static const char *const L[6] = {"A", "B", "C", "D", "E", "F"}; return code == NONE ? "" : code == X_SLOT ? "SLOT" : code == X_LOAD ? "LOAD" : code == X_SAVE ? "SAVE" : code == X_KIND ? "KIND" : code == X_GROUP ? "GROUP" : code >= X_LEVEL ? L[code - X_LEVEL] : par(code)->lab; }
+static void val_of(char *o, int code) { o[0] = 0; if (code == X_SLOT) { if (slot_ < SLOTS) cati(o, slot_ + 1); else { o[0] = (char)('A' + slot_ - SLOTS); o[1] = 0; } } else if (code == X_KIND) { static const char *const K_[KINDS] = {"INDI", "AMBI", "INDU", "TIBT", "JAPN"}; cat(o, slot_ < SLOTS ? "OWN" : K_[kind_of(slot_ - SLOTS)]); } else if (code == X_GROUP) cat(o, RG_[rgroup()]); else if (code >= X_SLOT) cat(o, code == X_SAVE && t_ - t_save < 1.5f ? "SURE" : "TURN"); else value_text(o, code >= X_LEVEL ? 100 + S_LEVEL : code, *place(code)); }
 static int is_list(int code) { return code != NONE && (code >= X_SLOT || (code < X_LEVEL && (par(code)->f == F_WORD || par(code)->f == F_RATIO || par(code)->f == F_NOTE || par(code)->f == F_MIN || par(code)->f == F_RAGA))); }
 static void shorten(char *o) { static const char *const W_[][2] = {{"TANPURA", "TANP"}, {"VOICE", "VOIC"}, {"METAL", "METL"}, {"LEVEL", "LEVL"}, {"BEATS", "BEAT"}, {"ROUND", "RND"}, {"SITAR", "SITR"}, {"SAROD", "SARD"}, {"VEENA", "VEEN"}, {"SANTOOR", "SANT"}, {"SARANGI", "SRNG"}, {"BANSURI", "BANS"}, {"SHEHNAI", "SHEH"}, {"STRUM", "STRM"}, {"AS IS", "ASIS"}, {"CHANT", "CHNT"}, {"SHOMYO", "SHMY"}, {"SCALE", "SCAL"}, {"16/15", "16/15"}, {"45/32", "45/32"}}; for (u32 i = 0; i < sizeof W_ / sizeof *W_; i++) { const char *a = W_[i][0]; int k = 0; while (a[k] && a[k] == o[k]) k++; if (!a[k] && !o[k]) { o[0] = 0; cat(o, W_[i][1]); return; } } }
-static void head(void)
+static void head_line(void)
 {
     const int c = sel_ + 1; const char l[2] = {(char)('A' + sel_), 0}, *s = SOUND_[st.s[sel_][S_SOUND]]; const int sw = 6 * slen(s), tw = 6 * slen(PAGE[page_].name); u8 p[8]; const int n = pages_of(PAGE[page_].b, p); int at = 0; for (int i = 0; i < n; i++) if (p[i] == page_) at = i;
     text(1, 1, PAGE[page_].name, c); tag(112 - sw, 1, l, c); text(120 - sw, 1, s, c); if (n > 1 && tw + 24 < 112 - sw) { const char q[4] = {(char)('1' + at), '/', (char)('0' + n), 0}; int x = 54; if (x < tw + 4) x = tw + 4; if (x > 92 - sw) x = 92 - sw; text(x, 1, q, c + 8); }
-    box(0, 9, N, 1, c); for (int x = 0; x < N; x += 2) cell(x, 50, c + 8);
+    box(0, 9, N, 1, c);
+}
+static void head(void)
+{
+    const int c = sel_ + 1; head_line(); for (int x = 0; x < N; x += 2) cell(x, 50, c + 8);
     char v[4][14]; int x[4], w[4], tx[4], list[4];
     for (int k = 0; k < 4; k++) { const int code = PAGE[page_].k[k]; v[k][0] = 0; list[k] = is_list(code); if (code == NONE) { w[k] = tx[k] = 0; x[k] = 15 + 30 * k; continue; } val_of(v[k], code); shorten(v[k]); tx[k] = 6 * slen(v[k]) - 1; w[k] = list[k] ? (tx[k] + 4 < 27 ? 27 : tx[k] + 4) : tx[k]; x[k] = 15 + 30 * k - w[k] / 2; if (x[k] < 0) x[k] = 0; if (x[k] + w[k] > N) x[k] = N - w[k]; }
     for (int p2 = 0; p2 < 4; p2++) for (int k = 0; k < 3; k++) { if (!v[k][0] || !v[k + 1][0]) continue; int gap; while ((gap = x[k + 1] - x[k] - w[k]) < 2) { if (list[k] && w[k] - tx[k] >= 6) { x[k]++; w[k] -= 2; } else if (list[k + 1] && w[k + 1] - tx[k + 1] >= 6) { x[k + 1]++; w[k + 1] -= 2; } else if (gap < 1 && x[k] > 0 && (!k || x[k] - x[k - 1] - w[k - 1] > 1)) x[k]--; else if (gap < 1 && x[k + 1] + w[k + 1] < N) x[k + 1]++; else break; } }
@@ -170,6 +178,11 @@ static void foot(void)
     for (int i = a; i < n && (!cut || i < a + 4); i++) { char t[14]; int j; const char *s = PAGE[p[i]].name; for (j = 0; s[j] && j < (cut ? 4 : 13); j++) t[j] = s[j]; t[j] = 0; if (cut && j == 4 && s[4] == ' ') { t[3] = s[slen(s) - 1]; } if (cut && slen(s) == 8 && s[6] == ' ') { t[3] = '2'; } if (i == at) tag(x, 112, t, c); else text(x, 112, t, c + 8); x += 6 * j + 4; }
     if (cut) for (int k = 0; k < 3; k++) { if (a > 0) box(2 - k, 113 + k, 1, 5 - 2 * k, c + 8); if (a + 4 < n) box(117 + k, 113 + k, 1, 5 - 2 * k, c + 8); }
 }
+static void ruler(int c)                                      /* two octaves of SA and more, every note there is a tick */
+{
+    for (int o = 0; o < 5; o++) for (int r = 0; r < 19; r++) { const float q = (float)RAT[r].n / (float)RAT[r].d; const int x = 4 + (int)(22.4f * (fm_log2f(q) + (float)o)); if (x > 117 || !allowed(r)) continue; box(x, r == 0 ? 98 : r == R_PA || r == R_MA ? 101 : 103, 1, r == 0 ? 10 : r == R_PA || r == R_MA ? 7 : 5, c + 8); }
+    box(0, 107, N, 1, c + 8);
+}
 /* the knob pages' pictures, rows 52 to 107. A string's sound: its 32 harmonics as they are now. Its tuning: two octaves of SA, every ratio a tick, the strings on it.
  * The whole drone's: the six strings unrolled, their waves running as the petals turn */
 static void picture(void)
@@ -178,12 +191,24 @@ static void picture(void)
     if (b == B_EDIT || b == B_ENV) { float top = 0.05f; for (int h = 0; h < HARM; h++) if (ru[sel_].o[0][h].a > top) top = ru[sel_].o[0][h].a;
         for (int h = 0; h < HARM; h++) { const float a = ru[sel_].live ? ru[sel_].o[0][h].a / top : 0; const int y = (int)(50.0f * fm_sqrtf(a < 0 ? 0 : a)); box(12 + 3 * h, 106 - y, 2, y, c); cell(12 + 3 * h, 107, c + 8); cell(13 + 3 * h, 107, c + 8); } return; }
     if (b == B_ARP || b == B_SEL) {
-        for (int o = 0; o < 5; o++) for (int r = 0; r < 19; r++) { const float q = (float)RAT[r].n / (float)RAT[r].d; const int x = 4 + (int)(22.4f * (fm_log2f(q) + (float)o)); if (x > 117 || !allowed(r)) continue; box(x, r == 0 ? 98 : r == R_PA || r == R_MA ? 101 : 103, 1, r == 0 ? 10 : r == R_PA || r == R_MA ? 7 : 5, c + 8); }
-        if (page_ == P_RAGA && st.g[G_RAGA]) { const int q = st.g[G_RAGA] - 1; cent(54, RAGA[q].name, c); cent(65, RAGA[q].say, c + 8); }
-        box(0, 107, N, 1, c + 8); int row[STRINGS], xs[STRINGS]; for (int i = 0; i < STRINGS; i++) { row[i] = -1; if (!st.on[i]) continue; xs[i] = 4 + (int)(22.4f * fm_log2f(4.0f * (ru[i].live ? ru[i].f : pure_hz(st.s[i])) / sa_hz())); row[i] = 0; for (int j = 0; j < i; j++) if (row[j] == row[i] && iabs(xs[i] - xs[j]) < 8) { row[i]++; j = -1; } }
+        ruler(c); int row[STRINGS], xs[STRINGS]; for (int i = 0; i < STRINGS; i++) { row[i] = -1; if (!st.on[i]) continue; xs[i] = 4 + (int)(22.4f * fm_log2f(4.0f * (ru[i].live ? ru[i].f : pure_hz(st.s[i])) / sa_hz())); row[i] = 0; for (int j = 0; j < i; j++) if (row[j] == row[i] && iabs(xs[i] - xs[j]) < 8) { row[i]++; j = -1; } }
         for (int i = 0; i < STRINGS; i++) if (row[i] >= 0) { const char l[2] = {(char)('A' + i), 0}; const int y = 88 - 10 * row[i], x = lim(xs[i], 3, 116); for (int j = y + 8; j < 98; j += 2) cell(x, j, i + 9); if (i == sel_) tag(x - 2, y, l, i + 1); else text(x - 2, y, l, i + 1); } return; }
     for (int i = 0; i < STRINGS; i++) { const int y = 57 + 9 * i; const char l[2] = {(char)('A' + i), 0}; if (i == sel_) tag(3, y - 3, l, i + 1); else text(3, y - 3, l, st.on[i] ? i + 1 : i + 9); if (!st.on[i] && !ru[i].live) { for (int x = 14; x < 118; x += 8) cell(x, y, i + 9); continue; }
         const int n = petals(i); const float A = 4.0f * level_seen(i); int was = y; for (int x = 12; x < 119; x++) { const int q = y - (int)(A * (n ? sin1((float)(x - 12) / 107.0f * (float)n - ru[i].turn + 0.25f) : 0) + 0.5f); if (x > 12 && iabs(q - was) > 1) { const int s = q > was ? 1 : -1; for (int j = was + s; j != q; j += s) cell(x, j, i + 1); } cell(x, q, i + 1); if (i == sel_) cell(x, q + 1, i + 1); was = q; } }
+}
+/* SCALE, after Tessera's list: the groups, and under them what KNOB 3 and 4 set; the scales of this group; then its notes, and where they lie over two octaves with the
+ * strings in their own inks. The line between is solid beside the part of a long group that shows */
+static void scales(void)
+{
+    const int c = sel_ + 1, gr = rgroup(), v = st.g[G_RAGA], f = RG_AT[gr], n = RG_AT[gr + 1] - f, top = n > 8 ? lim(v - f - 3, 0, n - 8) : 0;
+    for (int i = 0; i < RGROUPS; i++) if (i == gr) tag(2, 13 + 9 * i, RG_[i], c); else text(2, 13 + 9 * i, RG_[i], c + 8);
+    for (int i = 0; i < 2; i++) { const int g = i ? G_NAMES : G_TUNING, y = 50 + 18 * i; char o[14]; o[0] = 0; value_text(o, g, st.g[g]); text(2, y, GP[g].name, c + 8); if (mark_ == 3 + i && t_ - t_knob < 2.5f) tag(2, y + 9, o, 7); else text(2, y + 9, o, c); }
+    for (int y = 11; y < 85; y += 2) cell(47, y, c + 8);
+    if (n > 8) box(47, 11 + top * 74 / n, 1, 8 * 74 / n, c);
+    for (int i = 0; i < 8 && i < n; i++) { const int k = f + top + i; const char *s = !k ? "ALL RATIOS" : slen(RAGA[k - 1].name) > 12 ? "KALYAN" : RAGA[k - 1].name; if (k == v) box(49, 12 + 9 * i, N - 49, 9, c); text(50, 13 + 9 * i, s, k == v ? 0 : c); }
+    for (int x = 0; x < N; x += 2) cell(x, 86, c + 8);
+    cent(89, v ? RAGA[v - 1].say : "AS LIMIT HAS THEM", c); ruler(c);
+    for (int i = 0; i < STRINGS; i++) if (st.on[i]) box(lim(4 + (int)(22.4f * fm_log2f(4.0f * (ru[i].live ? ru[i].f : pure_hz(st.s[i])) / sa_hz())), 0, N - 2), 98, 2, 9, i + 1);
 }
 static void presets(void) { const int c = sel_ + 1, cols = (slots_all() + 4) / 5, col = slot_ / 5, c0 = col + 1 >= cols ? cols - 2 : col; for (int i = 0; i < 10 && c0 * 5 + i < slots_all(); i++) { const int k = c0 * 5 + i, x = i < 5 ? 2 : 62, y = 54 + 9 * (i % 5); char t[14] = ""; int off = 0; if (k >= SLOTS) { t[0] = (char)('A' + k - SLOTS); t[1] = ' '; t[2] = 0; cat(t, MADE[k - SLOTS].name); } else { off = !slot_used[k]; cati(t, k + 1); cat(t, off ? " EMPTY" : " USED"); } if (k == slot_) tag(x, y, t, c); else text(x, y, t, off ? c + 8 : c); } }
 static void deck(int alone)
@@ -206,7 +231,7 @@ static void menu(int b)
 }
 #include "land.c"
 #include "boot.c"
-static const char *const HP[PAGES] = {[P_DRONE] = "THE STRINGS AS PETALS. A STRING THAT BEATS TURNS. IN TUNE IT STANDS STILL. A WHITE KEY ADDS ONE, PLAY PLUCKS THEM.", [P_LAND] = "THE STRINGS LIE ON THE WATER. EACH SWELLS AS IT BEATS AND IS FLAT IN TUNE. ALL IN TUNE: THE STAR.", [P_ABOUT] = "WHICH BUILD THIS IS. KNOB 1 LEFT: THE MAKER'S MARK. RIGHT: THE MANUAL.", [P_WHO] = "THE MAKER'S MARK. STILL STRINGS SOUND WHERE THEY PASS THROUGH THE OX.", [P_BOOK] = "POINT A PHONE AT IT: THE WHOLE MANUAL.", [P_PRESETS] = "TURN TO A DRONE, THEN LOAD. YOUR SA STAYS."};
+static const char *const HP[PAGES] = {[P_RAGA] = "THE SCALES, IN GROUPS. KNOB 1: THE GROUP. KNOB 2: THE SCALE. BELOW: ITS NOTES, AND THE STRINGS AMONG THEM.", [P_DRONE] = "THE STRINGS AS PETALS. A STRING THAT BEATS TURNS. IN TUNE IT STANDS STILL. A WHITE KEY ADDS ONE, PLAY PLUCKS THEM.", [P_LAND] = "THE STRINGS LIE ON THE WATER. EACH SWELLS AS IT BEATS AND IS FLAT IN TUNE. ALL IN TUNE: THE STAR.", [P_ABOUT] = "WHICH BUILD THIS IS. KNOB 1 LEFT: THE MAKER'S MARK. RIGHT: THE MANUAL.", [P_WHO] = "THE MAKER'S MARK. STILL STRINGS SOUND WHERE THEY PASS THROUGH THE OX.", [P_BOOK] = "POINT A PHONE AT IT: THE WHOLE MANUAL.", [P_PRESETS] = "TURN TO A DRONE, THEN LOAD. YOUR SA STAYS."};
 EXPORT(panel) const u8 *panel(float dt)
 {
     t_ += dt; memset(px, 0, sizeof px); own_ink = 0;
@@ -221,6 +246,7 @@ EXPORT(panel) const u8 *panel(float dt)
     else if (page_ == P_LAND) { land_page(dt); own_ink = 1; }
     else if (page_ == P_WHO) { mark_page(); own_ink = 1; }
     else if (home() || mac_on >= 0) deck(t_ - t_alone < 2.5f);
+    else if (page_ == P_RAGA) { head_line(); scales(); foot(); }
     else { head(); if (page_ == P_PRESETS) { presets(); box(0, 109, N, 1, sel_ + 1); cent(112, t_ - t_word < 1.4f ? word_ : slot_ >= SLOTS ? KIND_[kind_of(slot_ - SLOTS)] : "YOURS", sel_ + 1); } else { if (!sn_ok) figure(1), memset(px, 0, sizeof px), head(); picture(); foot(); } }
     return px;
 }

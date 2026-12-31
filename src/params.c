@@ -29,7 +29,7 @@ static const par_t GP[G_N] = {
 static const par_t SP[S_N] = {
     [S_RATIO] = {"RATIO", "RATO", 18, 0, F_RATIO, 0}, [S_BEAT] = {"BEAT", "BEAT", 160, 80, F_BEAT, 0}, [S_OCT] = {"OCTAVE", "OCT", 4, 2, F_OCT, 0}, [S_LEVEL] = {"STRING LEVEL", "LEVL", 20, 15, F_PCT, 0},
     [S_PAN] = {"PAN", "PAN", 20, 10, F_MID, 0}, [S_ECHO] = {"ECHO SEND", "ECHO", 20, 10, F_PCT, 0}, [S_REV] = {"REVERB SEND", "RVRB", 20, 10, F_PCT, 0}, [S_GLIDE] = {"GLIDE", "GLID", 20, 6, F_SEC, 0},
-    [S_SOUND] = {"SOUND", "SND", SOUNDS - 1, 0, F_WORD, SOUND_}, [S_TONE] = {"TONE", "TONE", 20, 12, F_PCT, 0}, [S_ATT] = {"ATTACK", "ATCK", 20, 9, F_SEC, 0}, [S_REL] = {"RELEASE", "RELS", 20, 10, F_SEC, 0},
+    [S_SOUND] = {"SOUND", "SND", SOUNDS - 1, 0, F_WORD, SOUND_}, [S_TONE] = {"TONE", "TONE", 20, 12, F_PCT, 0}, [S_ATT] = {"ATTACK", "ATK", 20, 9, F_SEC, 0}, [S_REL] = {"RELEASE", "RELS", 20, 10, F_SEC, 0},
     [S_LOW] = {"LOW", "LOW", 20, 10, F_MID, 0}, [S_HIGH] = {"HIGH", "HIGH", 20, 10, F_MID, 0}, [S_ODD] = {"ODD", "ODD", 20, 10, F_MID, 0}, [S_STR] = {"STRETCH", "STCH", 20, 0, F_OFF, 0},
     [S_BUZZ] = {"BUZZ", "BUZZ", 20, 15, F_OFF, 0}, [S_HGT] = {"HEIGHT", "HGHT", 20, 12, F_PCT, 0}, [S_FALL] = {"FALL", "FALL", 20, 10, F_PCT, 0}, [S_AIR] = {"AIR", "AIR", 20, 0, F_OFF, 0},
     [S_TO] = {"MORPH TO", "TO", SOUNDS - 1, REED, F_WORD, SOUND_}, [S_AMT] = {"MORPH AMOUNT", "AMNT", 20, 0, F_OFF, 0}, [S_TIME] = {"MORPH TIME", "TIME", 20, 0, F_SEC, 0}};

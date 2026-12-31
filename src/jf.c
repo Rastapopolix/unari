@@ -12,7 +12,7 @@
 #endif
 enum { CROWQ = 512, II_MOST = 12, II_EVERY = 7, TURN_EVERY = 28 };      /* the last two in blocks: 5 and 20 ms */
 #define II_STEP 1638.3f
-/* the FM-1's own, not a drone's: all off at power-on. hold: a voice sounds as long as its string does; else it is struck when the string is plucked */
+/* gear.c sets them. hold: a voice sounds as long as its string does; else it is struck when the string is plucked */
 static struct { u8 on, level, hold; signed char oct; } jf_ = {0, 16, 0, 0};
 static u8 host_on_, crow_here;                                /* USB HOST, as it was asked for; and a crow is there (the app says) */
 static char cq_[CROWQ] SW_POOL; static volatile u32 cq_w, cq_r, cq_from;      /* cq_from: what was written before it is for a crow that has gone */
@@ -63,11 +63,8 @@ static int ii_send(int i, int step, int level)                /* level: hundredt
     ii_left_--; jv_[i].step = (i16)step;
     return 1;
 }
-static int jf_wants(int i)                                    /* should voice i + 1 be sounding? */
-{
-    const run_t *r = &ru[i];
-    return jf_.on && host_on_ && jf_.level && st.on[i] && st.s[i][S_LEVEL] && r->live && r->f > 0 && (!r->temp || r->held) && !(mute_ & 1) && !((mute_ & 2) && st.twin[i]);
-}
+static int sounds_(int i) { const run_t *r = &ru[i]; return st.on[i] && st.s[i][S_LEVEL] && r->live && r->f > 0 && (!r->temp || r->held) && !(mute_ & 1) && !((mute_ & 2) && st.twin[i]); }      /* is string i there to be heard? */
+static int jf_wants(int i) { return jf_.on && host_on_ && jf_.level && sounds_(i); }      /* should voice i + 1 be sounding? */
 static void jf_tick(void)                                     /* every block, once the strings have moved */
 {
     int i, any = 0;
@@ -92,9 +89,7 @@ static void jf_tick(void)                                     /* every block, on
         if (jv_[i].snd && jf_wants(i)) { const int s = step_of(i); if (s != jv_[i].step) (void)ii_send(i, s, -1); }
     }
 }
-/* for the app: has the crow still to be told something? Then HOST stays on a moment longer, so no voice is left sounding */
-static __attribute__((unused)) int crow_busy(void) { return crow_here && (jf_mode_ || crow_wants_()); }
-/* for the page to come, and the tests */
+/* for the tests */
 EXPORT(jf_set) void jf_set(int k, int v) { if (k == 0) jf_.on = v != 0; else if (k == 1) jf_.level = (u8)lim(v, 0, 20); else if (k == 2) jf_.oct = (signed char)lim(v, -2, 2); else if (k == 3) jf_.hold = v != 0; else if (k == 4) host_on_ = v != 0; }
 #ifndef UN_DEVICE
 static u8 crow_b[64];

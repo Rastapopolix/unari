@@ -17,12 +17,17 @@ void *memset(void *d, int c, unsigned n) { u8 *a = d; while (n--) *a++ = (u8)c; 
 #define UN_MIXN 2048                                         /* the longest mix() */
 #define UN_SUBMIT(f) 0                                       /* the second core: takes f, or 0; and waits for it, 0 if it never came */
 #define UN_JOIN() 1
-#define UN_SAVED "SAVED"
 #endif
 /* its own, no other FM-1 firmware's: what it calls itself to an installer, its USB bcdDevice, and the two letters after F0 7D */
 #define UN_ID "FM-1_627"
 #define UN_USB_BCD 0x0C01
 #define UN_SYSEX "UN"
+/* what it keeps on the FM-1 (keep.c, save.c) */
+#define KP_LEN 2048u
+#define KP_MAGIC 0x31414E55u                                  /* "UNA1" */
+#define KP_POOL SW_POOL
+#define kp_say(s) say(s)
+static void say(const char *s);
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wsign-compare"
 #pragma clang diagnostic ignored "-Wunused-function"
@@ -37,4 +42,14 @@ static int iabs(int v) { return v < 0 ? -v : v; }
 #include "screen.c"
 #include "help.c"
 #include "jf.c"
+#include "gear.c"
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wunused-function"
+#include "keep.c"
+#pragma clang diagnostic pop
 #include "panel.c"
+#include "save.c"
+#ifndef UN_DEVICE
+int kp_read(uint8_t *b, uint32_t n) { (void)b; (void)n; return 0; }      /* (the browser keeps the drones its own way) */
+int kp_write(const uint8_t *b, uint32_t n) { (void)b; (void)n; return 0; }
+#endif

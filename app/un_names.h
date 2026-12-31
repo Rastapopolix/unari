@@ -127,6 +127,9 @@
 #pragma push_macro("F_CENT")
 #undef F_CENT
 #define F_CENT un_F_CENT
+#pragma push_macro("F_CUT")
+#undef F_CUT
+#define F_CUT un_F_CUT
 #pragma push_macro("F_HZ")
 #undef F_HZ
 #define F_HZ un_F_HZ
@@ -225,6 +228,9 @@
 #pragma push_macro("G_CHO")
 #undef G_CHO
 #define G_CHO un_G_CHO
+#pragma push_macro("G_CUT")
+#undef G_CUT
+#define G_CUT un_G_CUT
 #pragma push_macro("G_CYC")
 #undef G_CYC
 #define G_CYC un_G_CYC
@@ -273,6 +279,9 @@
 #pragma push_macro("G_KMODE")
 #undef G_KMODE
 #define G_KMODE un_G_KMODE
+#pragma push_macro("G_LDEP")
+#undef G_LDEP
+#define G_LDEP un_G_LDEP
 #pragma push_macro("G_LEAD")
 #undef G_LEAD
 #define G_LEAD un_G_LEAD
@@ -285,6 +294,9 @@
 #pragma push_macro("G_LOOSE")
 #undef G_LOOSE
 #define G_LOOSE un_G_LOOSE
+#pragma push_macro("G_LRATE")
+#undef G_LRATE
+#define G_LRATE un_G_LRATE
 #pragma push_macro("G_MEEND")
 #undef G_MEEND
 #define G_MEEND un_G_MEEND
@@ -303,6 +315,9 @@
 #pragma push_macro("G_N2")
 #undef G_N2
 #define G_N2 un_G_N2
+#pragma push_macro("G_N3")
+#undef G_N3
+#define G_N3 un_G_N3
 #pragma push_macro("G_NAMES")
 #undef G_NAMES
 #define G_NAMES un_G_NAMES
@@ -324,6 +339,9 @@
 #pragma push_macro("G_RDEC")
 #undef G_RDEC
 #define G_RDEC un_G_RDEC
+#pragma push_macro("G_RES")
+#undef G_RES
+#define G_RES un_G_RES
 #pragma push_macro("G_REVERB")
 #undef G_REVERB
 #define G_REVERB un_G_REVERB
@@ -547,6 +565,9 @@
 #pragma push_macro("P_ECHO")
 #undef P_ECHO
 #define P_ECHO un_P_ECHO
+#pragma push_macro("P_FILTER")
+#undef P_FILTER
+#define P_FILTER un_P_FILTER
 #pragma push_macro("P_GRIND")
 #undef P_GRIND
 #define P_GRIND un_P_GRIND
@@ -1159,6 +1180,39 @@
 #pragma push_macro("figure")
 #undef figure
 #define figure un_figure
+#pragma push_macro("filt")
+#undef filt
+#define filt un_filt
+#pragma push_macro("filt_on")
+#undef filt_on
+#define filt_on un_filt_on
+#pragma push_macro("filter_pic")
+#undef filter_pic
+#define filter_pic un_filter_pic
+#pragma push_macro("fl_a")
+#undef fl_a
+#define fl_a un_fl_a
+#pragma push_macro("fl_cut")
+#undef fl_cut
+#define fl_cut un_fl_cut
+#pragma push_macro("fl_dep")
+#undef fl_dep
+#define fl_dep un_fl_dep
+#pragma push_macro("fl_now")
+#undef fl_now
+#define fl_now un_fl_now
+#pragma push_macro("fl_ph")
+#undef fl_ph
+#define fl_ph un_fl_ph
+#pragma push_macro("fl_res")
+#undef fl_res
+#define fl_res un_fl_res
+#pragma push_macro("fl_w")
+#undef fl_w
+#define fl_w un_fl_w
+#pragma push_macro("fl_z")
+#undef fl_z
+#define fl_z un_fl_z
 #pragma push_macro("fm_bits_t")
 #undef fm_bits_t
 #define fm_bits_t un_fm_bits_t
@@ -1321,6 +1375,9 @@
 #pragma push_macro("hush")
 #undef hush
 #define hush un_hush
+#pragma push_macro("hz_cut")
+#undef hz_cut
+#define hz_cut un_hz_cut
 #pragma push_macro("hz_motor")
 #undef hz_motor
 #define hz_motor un_hz_motor
@@ -1886,6 +1943,9 @@
 #pragma push_macro("secs_glide")
 #undef secs_glide
 #define secs_glide un_secs_glide
+#pragma push_macro("secs_lfo")
+#undef secs_lfo
+#define secs_lfo un_secs_lfo
 #pragma push_macro("secs_long")
 #undef secs_long
 #define secs_long un_secs_long

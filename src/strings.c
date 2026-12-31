@@ -1,6 +1,6 @@
 /* The sound: six strings, each a bank of 32 harmonics, every one a pair a hair apart, one a side. A sound is only how loud each harmonic is, and how
  * that moves (amp). Two harmonics of each string are worked out again every block, so all of them every 16 (11 ms), and glide between.
- * Then MOTOR and GRIND over them all, Reel's chorus, echo, reverb and tape. Part of unari.c's unit. */
+ * Then MOTOR, GRIND and FILTER over them all, Reel's chorus, echo, reverb and tape. Part of unari.c's unit. */
 typedef struct { float c, s, cw, sw, a, da; } osc_t;
 typedef struct { osc_t o[2][HARM]; float f, df, env, t, hit, gain, pan, lift, turn, mph, bp, br, r1[3], r2[3]; u8 live, held, temp, still; } run_t;      /* f: where it is now, df: that from pure. live: sounding, or dying away */
 static run_t ru[STRINGS];
@@ -32,6 +32,8 @@ static float secs_cycle(float v) { return 1.5f * e2_(0.17f * v); }        /* 1.5
 static SW_HOT float secs_breath(float v) { return v < 0.5f ? 0.0f : 2.0f * e2_(0.2f * v); }      /* 2.3 to 32 s */
 static SW_HOT float secs_echo(float v) { return 0.06f * e2_(0.22f * v); }        /* 0.06 to 1.3 s */
 static SW_HOT float hz_motor(float v) { return 0.12f * e2_(0.32f * v); }         /* 0.12 to 10 Hz */
+static SW_HOT float hz_cut(float v) { return 60.0f * e2_(v * (1.0f / 6.0f)); }         /* FILTER's: 60 Hz to 15 kHz, a whole tone a step */
+static SW_HOT float secs_lfo(float v) { return 60.0f * e2_(-0.46f * v); }          /* its LFO: a minute to a tenth of a second */
 static const u8 TIMER_[6] = {0, 15, 30, 60, 120, 180};
 static SW_HOT float sa_hz(void) { return 440.0f * e2_(((float)(st.g[G_SA] + 36 - 69) + 0.01f * (float)(st.g[G_FINE] - 50) + 0.5f * (ge[G_PITCH] - 24.0f)) / 12.0f); }
 static SW_HOT float pure_hz(const i16 *s) { const rat_t *r = &RAT[s[S_RATIO]]; static const float O[5] = {0.25f, 0.5f, 1, 2, 4}; return sa_hz() * O[s[S_OCT]] * (float)r->n / (float)r->d; }
@@ -205,6 +207,34 @@ static SW_HOT void grind(float *L, float *R)                         /* MOTOR's 
     }
     { float *const z[9] = {&dr_, &fb_, &mo_, &gl_lp[0], &gl_lp[1], &gl_hp[0], &gl_hp[1], &dc_[0], &dc_[1]}; for (int j = 0; j < 9; j++) if (fm_fabsf(*z[j]) < 1e-9f) *z[j] = 0; }
 }
+/* FILTER: the whole drone through one low-pass, 24 dB an octave: two in a row, the second resonant. After the drive, before the echo and the reverb, so what is already in
+ * those rings on as it closes. The strings' own sends go through it too (ch 2 to 4), unless the drive has taken them over. CUTOFF is the top of the LFO's sweep: DEPTH goes
+ * down from there, six octaves at most. OPEN with no DEPTH, it is out of the way and costs nothing */
+static float fl_cut = 48.0f, fl_res, fl_dep, fl_ph, fl_w, fl_a[7], fl_z[5][4], fl_now = 48.0f;      /* fl_now: where it is, in CUTOFF's steps, for the screen */
+static int filt_on(void) { return ge[G_CUT] < 47.5f || ge[G_LDEP] > 0; }
+static SW_HOT void filt(float (*m)[BLOCK], int chs)
+{
+    const float dt = (float)BLOCK / SR; float t[7], d[7]; const int on = filt_on();
+    fl_ph += dt / secs_lfo(ge[G_LRATE]); if (fl_ph >= 1.0f) fl_ph -= 1.0f;
+    if (!on && fl_w <= 0) { fl_cut = 48.0f; fl_dep = 0; fl_now = 48.0f; fl_res = k20(ge[G_RES]); return; }
+    const int fresh = fl_w <= 0; const float w0 = fl_w; fl_w += on ? 0.04f : -0.04f; if (fl_w > 1.0f) fl_w = 1.0f; if (fl_w < 0) fl_w = 0;      /* 18 ms in or out */
+    fl_cut += (ge[G_CUT] - fl_cut) * 0.03f; fl_res += (k20(ge[G_RES]) - fl_res) * 0.03f; fl_dep += (k20(ge[G_LDEP]) - fl_dep) * 0.03f;
+    fl_now = fl_cut - 36.0f * fl_dep * (0.5f - 0.5f * co_(TWO_PI * fl_ph)); if (fl_now < -3.0f) fl_now = -3.0f;
+    { const float w = PI * hz_cut(fl_now) / SR, g = si_(w) / co_(w), k = 1.4f - 1.3f * fl_res * (2.0f - fl_res); t[0] = 1.0f / (1.0f + g * (g + 1.4f)); t[1] = g * t[0]; t[2] = g * t[1]; t[3] = 1.0f / (1.0f + g * (g + k)); t[4] = g * t[3]; t[5] = g * t[4]; t[6] = 1.0f - 0.45f * fl_res; }
+    if (fresh) { for (int i = 0; i < 7; i++) fl_a[i] = t[i]; for (int c = 0; c < 5; c++) for (int i = 0; i < 4; i++) fl_z[c][i] = 0; }
+    for (int i = 0; i < 7; i++) d[i] = (t[i] - fl_a[i]) * (1.0f / (float)BLOCK);
+    for (int c = 0; c < chs; c++) {
+        float *const x = m[c], *const z = fl_z[c], a = fl_a[0], b = fl_a[1], e = fl_a[2], p = fl_a[3], q = fl_a[4], r = fl_a[5], v = fl_a[6], w = w0, z0 = z[0], z1 = z[1], z2 = z[2], z3 = z[3]; const float dw = (fl_w - w0) * (1.0f / (float)BLOCK);
+        for (int j = 0; j < BLOCK; j++) {
+            a += d[0]; b += d[1]; e += d[2]; p += d[3]; q += d[4]; r += d[5]; v += d[6]; w += dw;
+            const float i0 = v * x[j] - z1, y0 = a * z0 + b * i0, y1 = z1 + b * z0 + e * i0; z0 = 2.0f * y0 - z0; z1 = 2.0f * y1 - z1;
+            const float i1 = y1 - z3, y2 = p * z2 + q * i1, y3 = z3 + q * z2 + r * i1; z2 = 2.0f * y2 - z2; z3 = 2.0f * y3 - z3;
+            x[j] += (soft(y3) - x[j]) * w; }
+        z[0] = z0; z[1] = z1; z[2] = z2; z[3] = z3; for (int i = 0; i < 4; i++) if (fm_fabsf(z[i]) < 1e-9f) z[i] = 0;
+    }
+    for (int c = chs; c < 5; c++) for (int i = 0; i < 4; i++) fl_z[c][i] = 0;
+    for (int i = 0; i < 7; i++) fl_a[i] = t[i];
+}
 static float ein_[2][BLOCK], ew_[2][BLOCK], rw_[2][BLOCK], rin_[BLOCK];
 /* the second core's part on the FM-1: every other string, and the reverb of the block before (0.7 ms: nobody hears it). In the browser it comes in its turn */
 static SW_HOT void side(void *none)
@@ -226,7 +256,7 @@ static SW_HOT void block(float *L, float *R)
         else { cores_ = 1; for (int j = 0; j < BLOCK; j++) { for (int k = 0; k < 5; k++) mix2_[k][j] = 0; rw_[0][j] = rw_[1][j] = 0; } } }      /* the second core has stopped: its part left out, once */
     for (int k = 0; k < 5; k++) for (int j = 0; j < BLOCK; j++) mix_[k][j] += mix2_[k][j];
     for (int j = 0; j < BLOCK; j++) ew_[0][j] = ew_[1][j] = 0;
-    grind(mix_[0], mix_[1]); chorus_block(&ch, mix_[0], mix_[1], BLOCK);
+    grind(mix_[0], mix_[1]); filt(mix_, dr_ > 0.12f ? 2 : 5); chorus_block(&ch, mix_[0], mix_[1], BLOCK);
     { const float e = 0.085f * ge[G_ECHO], q = dr_ > 0.12f ? 1.0f : dr_ * 8.0f; for (int j = 0; j < BLOCK; j++) { const float a = mix_[2][j] + (0.5f * mix_[0][j] - mix_[2][j]) * q, b = mix_[3][j] + (0.5f * mix_[1][j] - mix_[3][j]) * q; ein_[0][j] = e * a; ein_[1][j] = e * b; mix_[4][j] += (0.5f * (mix_[0][j] + mix_[1][j]) - mix_[4][j]) * q; } }
     delay_block(&dl, ein_[0], ein_[1], ew_[0], ew_[1], BLOCK);
     { const float r = 0.075f * ge[G_REVERB], g = 1.9f * k20(ge[G_STR]) * 1.25f; for (int j = 0; j < BLOCK; j++) { L[j] = g * (mix_[0][j] + ew_[0][j] + r * rw_[0][j]); R[j] = g * (mix_[1][j] + ew_[1][j] + r * rw_[1][j]); } }

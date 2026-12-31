@@ -203,9 +203,9 @@ static void scales(void)
     const int c = sel_ + 1, gr = rgroup(), v = st.g[G_RAGA], f = RG_AT[gr], n = RG_AT[gr + 1] - f, top = n > 8 ? lim(v - f - 3, 0, n - 8) : 0;
     for (int i = 0; i < RGROUPS; i++) if (i == gr) tag(2, 13 + 9 * i, RG_[i], c); else text(2, 13 + 9 * i, RG_[i], c + 8);
     for (int i = 0; i < 2; i++) { const int g = i ? G_NAMES : G_TUNING, y = 50 + 18 * i; char o[14]; o[0] = 0; value_text(o, g, st.g[g]); text(2, y, GP[g].name, c + 8); if (mark_ == 3 + i && t_ - t_knob < 2.5f) tag(2, y + 9, o, 7); else text(2, y + 9, o, c); }
-    for (int y = 11; y < 85; y += 2) cell(47, y, c + 8);
-    if (n > 8) box(47, 11 + top * 74 / n, 1, 8 * 74 / n, c);
-    for (int i = 0; i < 8 && i < n; i++) { const int k = f + top + i; const char *s = !k ? "ALL RATIOS" : slen(RAGA[k - 1].name) > 12 ? "KALYAN" : RAGA[k - 1].name; if (k == v) box(49, 12 + 9 * i, N - 49, 9, c); text(50, 13 + 9 * i, s, k == v ? 0 : c); }
+    for (int y = 11; y < 85; y += 2) cell(46, y, c + 8);
+    if (n > 8) box(46, 11 + top * 74 / n, 1, 8 * 74 / n, c);
+    for (int i = 0; i < 8 && i < n; i++) { const int k = f + top + i; const char *s = !k ? "ALL RATIOS" : slen(RAGA[k - 1].name) > 12 ? "KALYAN" : RAGA[k - 1].name; if (k == v) box(48, 12 + 9 * i, N - 48, 9, c); text(49, 13 + 9 * i, s, k == v ? 0 : c); }
     for (int x = 0; x < N; x += 2) cell(x, 86, c + 8);
     cent(89, v ? RAGA[v - 1].say : "AS LIMIT HAS THEM", c); ruler(c);
     for (int i = 0; i < STRINGS; i++) if (st.on[i]) box(lim(4 + (int)(22.4f * fm_log2f(4.0f * (ru[i].live ? ru[i].f : pure_hz(st.s[i])) / sa_hz())), 0, N - 2), 98, 2, 9, i + 1);

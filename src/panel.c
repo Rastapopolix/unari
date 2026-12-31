@@ -2,7 +2,7 @@
  * The host calls btn(b, down), key_(k, down), enc(role, steps), panel(seconds), lights(), mix(frames).
  * Buttons: FX SEL ENV LFO EDIT GLO HOME SAVE ARP SEQ PLAY REC OCT- OCT+. Roles: SELECT ALGORITHM PRESETS KNOB 1 .. 4. Key 0 is F3 */
 enum { B_FX, B_SEL, B_ENV, B_LFO, B_EDIT, B_GLO, B_HOME, B_SAVE, B_ARP, B_SEQ, B_PLAY, B_REC, B_DN, B_UP };
-enum { P_DRONE, P_MIX, P_MIXAD, P_MIXEF, P_STRING, P_STRING2, P_VOICE, P_HARM, P_BUZZ, P_MORPH, P_SWAY, P_SHIM, P_ECHO, P_SPACE, P_TAPE, P_GRIND, P_PLUCK, P_AUTO, P_KEYS, P_RAGA, P_KEYS2, P_LAND, P_JF, P_CROW, P_MIDI, P_USB, P_ABOUT, P_WHO, P_BOOK, P_PRESETS, P_FILTER, P_KA, P_KA2, P_KB, P_KB2, P_ANS, P_TIDE, P_JRNY, P_ALAP, PAGES };      /* (in any order: a button's own come in this one) */
+enum { P_DRONE, P_MIX, P_MIXAD, P_MIXEF, P_STRING, P_STRING2, P_VOICE, P_HARM, P_BUZZ, P_MORPH, P_SWAY, P_SHIM, P_ECHO, P_SPACE, P_TAPE, P_GRIND, P_PLUCK, P_AUTO, P_KEYS, P_RAGA, P_KEYS2, P_LAND, P_JF, P_CROW, P_MIDI, P_USB, P_ABOUT, P_WHO, P_BOOK, P_PRESETS, P_FILTER, P_KA, P_KA2, P_KB, P_KB2, P_ANS, P_TIDE, P_JRNY, P_ALAP, P_CRIN, PAGES };      /* (in any order: a button's own come in this one) */
 enum { X_LEVEL = 200, X_SLOT = 210, X_LOAD, X_SAVE, X_KIND, X_GROUP, X_GEAR = 300, NONE = -1 };      /* X_GEAR: gear.c's, by their numbers from there */
 #define S(k) (100 + (k))
 #define E(k) (X_GEAR + (k))
@@ -16,7 +16,7 @@ static const struct { const char *name; u8 b; i16 k[4]; } PAGE[PAGES] = {
     [P_LAND] = {"LANDSCAPE", B_GLO, {G_BEATS, G_TONE, G_ECHO, G_REVERB}}, [P_JF] = {"JF", B_GLO, {E(GE_JF), E(GE_JLEV), E(GE_JOCT), E(GE_JMODE)}}, [P_CROW] = {"CROW", B_GLO, {E(GE_C1), E(GE_C2), E(GE_C3), E(GE_C4)}}, [P_MIDI] = {"MIDI", B_GLO, {E(GE_MIDI), E(GE_CH), E(GE_BEND), E(GE_MMODE)}}, [P_USB] = {"USB", B_GLO, {E(GE_HOST), NONE, NONE, NONE}},
     [P_ABOUT] = {"ABOUT", B_GLO, {NONE, NONE, NONE, NONE}}, [P_WHO] = {"THE MARK", B_GLO, {NONE, NONE, NONE, NONE}}, [P_BOOK] = {"MANUAL", B_GLO, {NONE, NONE, NONE, NONE}}, [P_PRESETS] = {"PRESETS", B_SAVE, {X_SLOT, X_LOAD, X_SAVE, X_KIND}}, [P_FILTER] = {"FILTER", B_FX, {G_CUT, G_RES, G_LRATE, G_LDEP}},
     [P_KA] = {"STRIKE A", B_SEQ, {G_KPAT, G_KSND, G_KSPD, G_KLEV}}, [P_KA2] = {"STRIKE A2", B_SEQ, {G_KSTP, G_KHIT, G_KLOO, G_KTONE}}, [P_KB] = {"STRIKE B", B_SEQ, {G_KB, G_KB + 1, G_KB + 2, G_KB + 3}}, [P_KB2] = {"STRIKE B2", B_SEQ, {G_KB + 4, G_KB + 5, G_KB + 6, G_KB + 7}}, [P_ANS] = {"ANSWER", B_SEQ, {G_ANS, G_KECHO, G_KREV, G_KWID}},
-    [P_TIDE] = {"TIDE", B_LFO, {G_TIDE, G_TTIME, G_TAT, NONE}}, [P_JRNY] = {"JOURNEY", B_ENV, {G_JRNY, G_JTIME, G_JREST, G_JORD}}, [P_ALAP] = {"ALAP", B_SEL, {G_ALAP, G_APACE, G_ARNGE, G_AREST}}};
+    [P_TIDE] = {"TIDE", B_LFO, {G_TIDE, G_TTIME, G_TAT, NONE}}, [P_JRNY] = {"JOURNEY", B_ENV, {G_JRNY, G_JTIME, G_JREST, G_JORD}}, [P_ALAP] = {"ALAP", B_SEL, {G_ALAP, G_APACE, G_ARNGE, G_AREST}}, [P_CRIN] = {"CROW IN", B_GLO, {E(GE_IN1), E(GE_IN2), NONE, NONE}}};
 #undef S
 #undef E
 static u8 page_, back_ = P_DRONE, last_[14] = {P_ECHO, P_KEYS, P_MORPH, P_SWAY, P_VOICE, P_LAND, P_DRONE, P_PRESETS, P_STRING, P_PLUCK}, down_[14], used_[14], keyd_[27], rec_, stay_ = 0;      /* stay_: PAGE TIME */
@@ -32,7 +32,7 @@ static void no_keys(drone_t *d) { for (int i = 0; i < STRINGS; i++) if (ru[i].te
 static void keep_old(int key) { if (key >= 0 && key == un_key && t_ - t_un < 1.2f) { t_un = t_; return; } old_ = st; no_keys(&old_); has_old = 1; un_key = key; t_un = t_; }      /* one step back: a knob's turn is one step */
 static int black(int k) { return 0x54A >> ((k + 5) % 12) & 1; }
 static int nth(int k) { int n = 0; for (int i = 0; i < k; i++) n += black(i) == black(k); return n; }
-static int pages_of(int b, u8 *o) { int n = 0; for (int i = 0; i < PAGES; i++) if (PAGE[i].b == b) o[n++] = (u8)i; return n; }
+static int pages_of(int b, u8 *o) { int n = 0; for (int i = 0; i < PAGES; i++) if (PAGE[i].b == b && i != P_CRIN) { o[n++] = (u8)i; if (i == P_CROW) o[n++] = P_CRIN; } return n; }      /* (CROW IN after CROW) */
 static void go(int p) { page_ = (u8)p; if (p != P_PRESETS) last_[PAGE[p].b] = (u8)p; t_page = t_; mark_ = 0; }
 static int home(void) { return PAGE[page_].b == B_HOME; }
 static void touched(void);
@@ -190,7 +190,7 @@ EXPORT(btn) void btn(int b, int d)
     else if (was) {
         if (b == B_SAVE) { if (!used_[b] && t_ - t_down[b] < 0.5f) { if (page_ == P_PRESETS) go(back_); else { back_ = page_; go(P_PRESETS); } } }
         else if (b == B_DN || b == B_UP) { if (!used_[b] && t_ - t_down[b] < 0.4f) { oct_ = (signed char)lim(oct_ + (b == B_UP ? 1 : -1), -2, 2); { char o[8] = "OCT "; if (oct_ > 0) cat(o, "+"); cati(o, oct_); say(o); } } h_t = 0; }
-        else if (b != B_PLAY && b != B_REC && !used_[b]) { u8 l[8]; const int n = pages_of(b, l); for (int i = 0; i < n; i++) if (l[i] == page_) { go(l[(i + 1) % n]); break; } }
+        else if (b != B_PLAY && b != B_REC && !used_[b]) { u8 l[12]; const int n = pages_of(b, l); for (int i = 0; i < n; i++) if (l[i] == page_) { go(l[(i + 1) % n]); break; } }
         else if (b != B_PLAY && b != B_REC) t_page = t_;
     }
 }
@@ -200,10 +200,10 @@ EXPORT(enc) void enc(int r, int d)
     if (d) touched();
     if (!d) return;
     if (down_[B_UP] && !down_[B_SAVE]) { if (r < 3) help_for(H_LEFT[r].t, H_LEFT[r].s); else { const int c = PAGE[page_].k[r - 3]; if (c == NONE) help_for("NOTHING HERE", "THIS KNOB DOES NOTHING ON THIS PAGE."); else if (c == X_SLOT) help_for("PRESET", "SEVEN OF YOUR OWN, THEN THE BUILT-IN ONES."); else if (c == X_GROUP) help_for("GROUP", "NO SCALE, THE THAATS, THE RAGAS, OR JAPAN'S. EACH FROM ITS FIRST."); else if (c == X_KIND) help_for("KIND", "INDIA, AMBIENT, INDUSTRIAL, TIBET, JAPAN. ANYWHERE: SAVE HELD AND SELECT."); else if (c == X_LOAD) help_for("LOAD", "RIGHT: THE DRONE TURNS INTO THIS ONE."); else if (c == X_SAVE) help_for("SAVE", "RIGHT TWICE: KEEPS THE DRONE HERE."); else help_for(par(c)->name, c >= X_GEAR ? H_GE[c - X_GEAR] : c >= X_LEVEL ? H_S[S_LEVEL] : c >= 100 ? H_S[c - 100] : H_G[c]); } return; }
-    for (int b = 0; b < 10; b++) if (b != B_SAVE && down_[b]) { u8 l[8]; const int n = pages_of(b, l); used_[b] = 1; t_down[b] = t_ - 1.0f; for (int i = 0; i < n; i++) if (l[i] == page_) { go(l[lim(i + (d > 0 ? 1 : -1), 0, n - 1)]); break; } return; }
+    for (int b = 0; b < 10; b++) if (b != B_SAVE && down_[b]) { u8 l[12]; const int n = pages_of(b, l); used_[b] = 1; t_down[b] = t_ - 1.0f; for (int i = 0; i < n; i++) if (l[i] == page_) { go(l[lim(i + (d > 0 ? 1 : -1), 0, n - 1)]); break; } return; }
     if (down_[B_DN]) used_[B_DN] = 1;
     if (down_[B_SAVE] && r < 2) { used_[B_SAVE] = 1; if (r) kind_next(d > 0 ? 1 : -1); else kind_go(d > 0 ? 1 : -1); return; }
-    if (r == 0) { u8 l[8]; const int n = pages_of(PAGE[page_].b, l); for (int i = 0; i < n; i++) if (l[i] == page_) { go(l[lim(i + (d > 0 ? 1 : -1), 0, n - 1)]); break; } }
+    if (r == 0) { u8 l[12]; const int n = pages_of(PAGE[page_].b, l); for (int i = 0; i < n; i++) if (l[i] == page_) { go(l[lim(i + (d > 0 ? 1 : -1), 0, n - 1)]); break; } }
     else if (r == 1) { sel_ = (u8)((sel_ + (d > 0 ? 1 : STRINGS - 1)) % STRINGS); t_alone = t_; if (!home()) t_page = t_; }
     else if (r == 2) { keep_old(100 + S_SOUND + 300 * sel_); sound_set(&st, sel_, lim(st.s[sel_][S_SOUND] + (d > 0 ? 1 : -1), 0, SOUNDS - 1)); pluck(sel_, 0.8f); t_alone = t_; if (!home()) t_page = t_; }
     else if (page_ == P_ABOUT || page_ == P_WHO || page_ == P_BOOK) { if (r == 3) { const int a = page_ == P_WHO ? -1 : page_ == P_BOOK, n = lim(a + (d > 0 ? 1 : -1), -1, 1); go(n < 0 ? P_WHO : n ? P_BOOK : P_ABOUT); } }
@@ -214,10 +214,10 @@ static float dial_of(int code) { if (code == X_SLOT) return (float)slot_ / (floa
 static const char *lab_of(int code) { static const char *const L[6] = {"A", "B", "C", "D", "E", "F"}; return code == NONE ? "" : code == X_SLOT ? "SLOT" : code == X_LOAD ? "LOAD" : code == X_SAVE ? "SAVE" : code == X_KIND ? "KIND" : code == X_GROUP ? "GROUP" : code >= X_LEVEL && code < X_SLOT ? L[code - X_LEVEL] : par(code)->lab; }
 static void val_of(char *o, int code) { o[0] = 0; if (code >= X_GEAR) { const par_t *p = par(code); if (p->f == F_WORD) cat(o, p->w[*place(code)]); else { cati(o, *place(code) * 5); cat(o, "%"); } } else if (code == X_SLOT) { if (slot_ < SLOTS) cati(o, slot_ + 1); else { o[0] = (char)('A' + slot_ - SLOTS); o[1] = 0; } } else if (code == X_KIND) { static const char *const K_[KINDS] = {"INDI", "AMBI", "INDU", "TIBT", "JAPN"}; cat(o, slot_ < SLOTS ? "OWN" : K_[kind_of(slot_ - SLOTS)]); } else if (code == X_GROUP) cat(o, RG_[rgroup()]); else if (code >= X_SLOT) cat(o, code == X_SAVE && t_ - t_save < 1.5f ? "SURE" : "TURN"); else value_text(o, code >= X_LEVEL ? 100 + S_LEVEL : code, *place(code)); }
 static int is_list(int code) { return code != NONE && (code >= X_GEAR ? par(code)->f == F_WORD : code >= X_SLOT || (code < X_LEVEL && (par(code)->f == F_WORD || par(code)->f == F_RATIO || par(code)->f == F_NOTE || par(code)->f == F_MIN || par(code)->f == F_RAGA))); }
-static void shorten(char *o) { static const char *const W_[][2] = {{"TANPURA", "TANP"}, {"VOICE", "VOIC"}, {"METAL", "METL"}, {"LEVEL", "LEVL"}, {"BEATS", "BEAT"}, {"ROUND", "RND"}, {"SITAR", "SITR"}, {"SAROD", "SARD"}, {"VEENA", "VEEN"}, {"SANTOOR", "SANT"}, {"SARANGI", "SRNG"}, {"BANSURI", "BANS"}, {"SHEHNAI", "SHEH"}, {"STRUM", "STRM"}, {"AS IS", "ASIS"}, {"CHANT", "CHNT"}, {"SHOMYO", "SHMY"}, {"SCALE", "SCL"}, {"EVERY", "EVRY"}, {"EUCLID", "EUCL"}, {"DRIFT", "DRFT"}, {"MOTOR", "MOTR"}, {"UNDER", "UNDR"}, {"PLUCK", "PLCK"}, {"SLOTS", "SLOT"}, {"CLAVE", "CLAV"}, {"SHAKER", "SHKR"}, {"BONSHO", "BNSH"}, {"KEISU", "KEIS"}, {"CHIME", "CHIM"}, {"ANVIL", "ANVL"}, {"16/15", "16/15"}, {"45/32", "45/32"}}; for (u32 i = 0; i < sizeof W_ / sizeof *W_; i++) { const char *a = W_[i][0]; int k = 0; while (a[k] && a[k] == o[k]) k++; if (!a[k] && !o[k]) { o[0] = 0; cat(o, W_[i][1]); return; } } }
+static void shorten(char *o) { static const char *const W_[][2] = {{"TANPURA", "TANP"}, {"VOICE", "VOIC"}, {"METAL", "METL"}, {"LEVEL", "LEVL"}, {"BEATS", "BEAT"}, {"ROUND", "RND"}, {"SITAR", "SITR"}, {"SAROD", "SARD"}, {"VEENA", "VEEN"}, {"SANTOOR", "SANT"}, {"SARANGI", "SRNG"}, {"BANSURI", "BANS"}, {"SHEHNAI", "SHEH"}, {"STRUM", "STRM"}, {"AS IS", "ASIS"}, {"CHANT", "CHNT"}, {"SHOMYO", "SHMY"}, {"SCALE", "SCL"}, {"EVERY", "EVRY"}, {"EUCLID", "EUCL"}, {"DRIFT", "DRFT"}, {"MOTOR", "MOTR"}, {"UNDER", "UNDR"}, {"PLUCK", "PLCK"}, {"HIT-A", "HITA"}, {"HIT-B", "HITB"}, {"CUTOFF", "CUT"}, {"PITCH", "PTCH"}, {"SLOTS", "SLOT"}, {"CLAVE", "CLAV"}, {"SHAKER", "SHKR"}, {"BONSHO", "BNSH"}, {"KEISU", "KEIS"}, {"CHIME", "CHIM"}, {"ANVIL", "ANVL"}, {"16/15", "16/15"}, {"45/32", "45/32"}}; for (u32 i = 0; i < sizeof W_ / sizeof *W_; i++) { const char *a = W_[i][0]; int k = 0; while (a[k] && a[k] == o[k]) k++; if (!a[k] && !o[k]) { o[0] = 0; cat(o, W_[i][1]); return; } } }
 static void head_line(void)
 {
-    const int c = sel_ + 1; const char l[2] = {(char)('A' + sel_), 0}, *s = SOUND_[st.s[sel_][S_SOUND]]; char sh[14]; sh[0] = 0; cat(sh, s); const int tw = 6 * slen(PAGE[page_].name); if (tw + 24 >= 112 - 6 * slen(s)) { shorten(sh); s = sh; } const int sw = 6 * slen(s); u8 p[8]; const int n = pages_of(PAGE[page_].b, p); int at = 0; for (int i = 0; i < n; i++) if (p[i] == page_) at = i;
+    const int c = sel_ + 1; const char l[2] = {(char)('A' + sel_), 0}, *s = SOUND_[st.s[sel_][S_SOUND]]; char sh[14]; sh[0] = 0; cat(sh, s); const int tw = 6 * slen(PAGE[page_].name); if (tw + 24 >= 112 - 6 * slen(s)) { shorten(sh); s = sh; } const int sw = 6 * slen(s); u8 p[12]; const int n = pages_of(PAGE[page_].b, p); int at = 0; for (int i = 0; i < n; i++) if (p[i] == page_) at = i;
     text(1, 1, PAGE[page_].name, c); tag(112 - sw, 1, l, c); text(120 - sw, 1, s, c); if (n > 1 && tw + 24 < 112 - sw) { const char q[4] = {(char)('1' + at), '/', (char)('0' + n), 0}; int x = 54; if (x < tw + 4) x = tw + 4; if (x > 92 - sw) x = 92 - sw; text(x, 1, q, c + 8); }
     box(0, 9, N, 1, c);
 }
@@ -235,9 +235,9 @@ static void foot(void)
     const int c = sel_ + 1; box(0, 109, N, 1, c);
     if (t_ - t_word < 1.4f && t_word >= t_knob) { cent(112, word_, 7); return; }
     if (mark_ && t_ - t_knob < 2.5f && PAGE[page_].k[mark_ - 1] != NONE && (PAGE[page_].k[mark_ - 1] < X_LEVEL || PAGE[page_].k[mark_ - 1] >= X_GEAR)) { cent(112, par(PAGE[page_].k[mark_ - 1])->name, 7); return; }
-    u8 p[8]; const int n = pages_of(PAGE[page_].b, p); int w = 0, at = 0, a = 0; for (int i = 0; i < n; i++) { w += 6 * slen(PAGE[p[i]].name) + 4; if (p[i] == page_) at = i; }
+    u8 p[12]; const int n = pages_of(PAGE[page_].b, p); int w = 0, at = 0, a = 0; for (int i = 0; i < n; i++) { w += 6 * slen(PAGE[p[i]].name) + 4; if (p[i] == page_) at = i; }
     const int cut = w > 121; if (cut) { a = at - 2; if (a > n - 4) a = n - 4; if (a < 0) a = 0; } int x = cut ? 6 : 2;
-    for (int i = a; i < n && (!cut || i < a + 4); i++) { char t[14]; int j; const char *s = PAGE[p[i]].name; for (j = 0; s[j] && j < (cut ? 4 : 13); j++) t[j] = s[j]; t[j] = 0; if (cut && j == 4 && s[4] == ' ') { t[3] = s[slen(s) - 1]; } if (cut && slen(s) >= 8 && s[6] == ' ') { if (s[8]) t[2] = s[7]; t[3] = s[slen(s) - 1]; } if (i == at) tag(x, 112, t, c); else text(x, 112, t, c + 8); x += 6 * j + 4; }
+    for (int i = a; i < n && (!cut || i < a + 4); i++) { char t[14]; int j; const char *s = PAGE[p[i]].name; for (j = 0; s[j] && j < (cut ? 4 : 13); j++) t[j] = s[j]; t[j] = 0; if (cut && j == 4 && s[4] == ' ') { if (s[slen(s) - 2] != ' ') t[2] = s[slen(s) - 2]; t[3] = s[slen(s) - 1]; } if (cut && slen(s) >= 8 && s[6] == ' ') { if (s[8]) t[2] = s[7]; t[3] = s[slen(s) - 1]; } if (i == at) tag(x, 112, t, c); else text(x, 112, t, c + 8); x += 6 * j + 4; }
     if (cut) for (int k = 0; k < 3; k++) { if (a > 0) box(2 - k, 113 + k, 1, 5 - 2 * k, c + 8); if (a + 4 < n) box(117 + k, 113 + k, 1, 5 - 2 * k, c + 8); }
 }
 static void ruler(int c)                                      /* two octaves of SA and more, every note there is a tick */
@@ -294,7 +294,7 @@ static void picture(void)
     if (page_ == P_FILTER) { filter_pic(); return; }
     if (page_ == P_TIDE) { tide_pic(); return; }
     if (page_ >= P_KA && page_ <= P_ANS) { strike_pic(); return; }
-    if (b == B_GLO) { gear_page(page_ - P_JF); return; }
+    if (b == B_GLO) { gear_page(page_ == P_CRIN ? 9 : page_ - P_JF); return; }
     if (b == B_ARP || b == B_SEL) {
         ruler(c); int row[STRINGS], xs[STRINGS]; for (int i = 0; i < STRINGS; i++) { row[i] = -1; if (!st.on[i]) continue; xs[i] = 4 + (int)(22.4f * fm_log2f(4.0f * (ru[i].live ? ru[i].f : pure_hz(st.s[i])) / sa_hz())); row[i] = 0; for (int j = 0; j < i; j++) if (row[j] == row[i] && iabs(xs[i] - xs[j]) < 8) { row[i]++; j = -1; } }
         for (int i = 0; i < STRINGS; i++) if (row[i] >= 0) { const char l[2] = {(char)('A' + i), 0}; const int y = 88 - 10 * row[i], x = lim(xs[i], 3, 116); for (int j = y + 8; j < 98; j += 2) cell(x, j, i + 9); if (i == sel_) tag(x - 2, y, l, i + 1); else text(x - 2, y, l, i + 1); } return; }
@@ -328,15 +328,15 @@ static void deck(int alone)
 }
 static void menu(int b)
 {
-    const int c = sel_ + 1; u8 l[8]; const int n = pages_of(b, l); text(1, 1, "PAGES", c); right(119, 1, "SELECT", c + 8); box(0, 10, N, 1, c);
-    for (int i = 0; i < n; i++) if (l[i] == page_) tag(2, 15 + 14 * i, PAGE[l[i]].name, c); else text(2, 15 + 14 * i, PAGE[l[i]].name, c);
+    const int c = sel_ + 1; u8 l[12]; const int n = pages_of(b, l); text(1, 1, "PAGES", c); right(119, 1, "SELECT", c + 8); box(0, 10, N, 1, c);
+    const int by = n > 7 ? 10 : 14; for (int i = 0; i < n; i++) if (l[i] == page_) tag(2, 15 + by * i, PAGE[l[i]].name, c); else text(2, 15 + by * i, PAGE[l[i]].name, c);
     for (int i = 13; i < 107; i += 2) cell(58, i, c + 8);
     for (int i = 0; i < 4; i++) { const int code = PAGE[page_].k[i]; if (code == NONE) continue; char v[14]; val_of(v, code); text(63, 15 + 23 * i, lab_of(code), c + 8); right(119, 24 + 23 * i, v, c); }
     box(0, 109, N, 1, c); cent(112, "LET GO: OPEN", c);
 }
 #include "land.c"
 #include "boot.c"
-static const char *const HP[PAGES] = {[P_ALAP] = "WHILE PLAY RUNS, A SLOW LEAD FINDS ITS WAY IN THE SCALE, WITH KEYS SOUND AND MEEND. IT NEEDS A STRING THAT IS OFF.", [P_JRNY] = "WHILE PLAY RUNS, THE DRONE TURNS SLOWLY INTO THE NEXT ONE: ITS TUNING, ITS SOUNDS, ITS SPACE.", [P_TIDE] = "EVERY STRING BUT A GOES OUT OF TUNE AND COMES HOME, EACH AT ITS OWN RATE. ONCE IN EVERY TIDE THEY ARE ALL PURE TOGETHER.", [P_KA] = "A IS STRUCK IN A PATTERN WHILE PLAY RUNS. BELOW: THE LAST EIGHT SECONDS. ITS STEPS AND TONE: THE NEXT PAGE.", [P_KB] = "B IS STRUCK IN A PATTERN OF ITS OWN WHILE PLAY RUNS. ITS STEPS AND TONE: THE NEXT PAGE.", [P_ANS] = "THE STRINGS RING WITH WHAT IS STRUCK. AND WHERE THE STRIKES GO.", [P_FILTER] = "THE WHOLE DRONE THROUGH ONE FILTER, BEFORE THE ECHO AND THE REVERB. ITS CURVE, OVER THE STRINGS' HARMONICS.", [P_RAGA] = "THE SCALES, IN GROUPS. KNOB 1: THE GROUP. KNOB 2: THE SCALE. BELOW: ITS NOTES, AND THE STRINGS AMONG THEM.", [P_DRONE] = "THE STRINGS AS PETALS. A STRING THAT BEATS TURNS. IN TUNE IT STANDS STILL. A WHITE KEY ADDS ONE, PLAY PLUCKS THEM.", [P_LAND] = "THE STRINGS LIE ON THE WATER. EACH SWELLS AS IT BEATS AND IS FLAT IN TUNE. ALL IN TUNE: THE STAR.", [P_JF] = "JUST FRIENDS, THROUGH CROW ON THE USB PORT. EACH VOICE IS A STRING AND FOLLOWS ITS TUNING.", [P_CROW] = "CROW'S FOUR OUTPUTS, A KNOB EACH: A STRING'S PITCH, ITS BEAT AS A SLOW WAVE, OR A PULSE AT EACH PLUCK.", [P_MIDI] = "EACH STRING ON ITS OWN MIDI CHANNEL, BENT TO ITS TUNING. THE SYNTH NEEDS THE SAME BEND RANGE.", [P_USB] = "WHAT THE USB PORT IS FOR, AND WHAT IS ON IT.",
+static const char *const HP[PAGES] = {[P_CRIN] = "WHAT COMES IN AT CROW'S TWO INPUTS: PULSES THAT STRIKE, OR VOLTAGES THAT MOVE SOMETHING. NEEDS USB HOST.", [P_ALAP] = "WHILE PLAY RUNS, A SLOW LEAD FINDS ITS WAY IN THE SCALE, WITH KEYS SOUND AND MEEND. IT NEEDS A STRING THAT IS OFF.", [P_JRNY] = "WHILE PLAY RUNS, THE DRONE TURNS SLOWLY INTO THE NEXT ONE: ITS TUNING, ITS SOUNDS, ITS SPACE.", [P_TIDE] = "EVERY STRING BUT A GOES OUT OF TUNE AND COMES HOME, EACH AT ITS OWN RATE. ONCE IN EVERY TIDE THEY ARE ALL PURE TOGETHER.", [P_KA] = "A IS STRUCK IN A PATTERN WHILE PLAY RUNS. BELOW: THE LAST EIGHT SECONDS. ITS STEPS AND TONE: THE NEXT PAGE.", [P_KB] = "B IS STRUCK IN A PATTERN OF ITS OWN WHILE PLAY RUNS. ITS STEPS AND TONE: THE NEXT PAGE.", [P_ANS] = "THE STRINGS RING WITH WHAT IS STRUCK. AND WHERE THE STRIKES GO.", [P_FILTER] = "THE WHOLE DRONE THROUGH ONE FILTER, BEFORE THE ECHO AND THE REVERB. ITS CURVE, OVER THE STRINGS' HARMONICS.", [P_RAGA] = "THE SCALES, IN GROUPS. KNOB 1: THE GROUP. KNOB 2: THE SCALE. BELOW: ITS NOTES, AND THE STRINGS AMONG THEM.", [P_DRONE] = "THE STRINGS AS PETALS. A STRING THAT BEATS TURNS. IN TUNE IT STANDS STILL. A WHITE KEY ADDS ONE, PLAY PLUCKS THEM.", [P_LAND] = "THE STRINGS LIE ON THE WATER. EACH SWELLS AS IT BEATS AND IS FLAT IN TUNE. ALL IN TUNE: THE STAR.", [P_JF] = "JUST FRIENDS, THROUGH CROW ON THE USB PORT. EACH VOICE IS A STRING AND FOLLOWS ITS TUNING.", [P_CROW] = "CROW'S FOUR OUTPUTS, A KNOB EACH: A STRING'S PITCH, ITS BEAT AS A SLOW WAVE, OR A PULSE AT EACH PLUCK.", [P_MIDI] = "EACH STRING ON ITS OWN MIDI CHANNEL, BENT TO ITS TUNING. THE SYNTH NEEDS THE SAME BEND RANGE.", [P_USB] = "WHAT THE USB PORT IS FOR, AND WHAT IS ON IT.",
     [P_ABOUT] = "WHICH BUILD THIS IS. KNOB 1 LEFT: THE MAKER'S MARK. RIGHT: THE MANUAL.", [P_WHO] = "THE MAKER'S MARK. STILL STRINGS SOUND WHERE THEY PASS THROUGH THE OX.", [P_BOOK] = "POINT A PHONE AT IT: THE WHOLE MANUAL.", [P_PRESETS] = "TURN TO A DRONE, THEN LOAD. YOUR SA STAYS. ON THE FM-1 THE SOUND DIPS AS ONE IS SAVED."};
 EXPORT(panel) const u8 *panel(float dt)
 {
@@ -371,6 +371,7 @@ static SW_HOT void pushed(void)
     if (jx_ < 1.0f) for (int k = 0; k < G_N; k++) ge[k] = (float)jo_.g[k] + (float)(st.g[k] - jo_.g[k]) * jq_;
     else for (int k = 0; k < G_N; k++) ge[k] = (float)st.g[k];
     for (int m = 0; m < 5; m++) for (int j = 0; j < 4; j++) { if (m != mac_on) { mac[m][j] *= 0.996f; if (mac[m][j] < 0.002f) mac[m][j] = 0; } if (mac[m][j] > 0) { const int g = MAC[m][j].g; ge[g] += mac[m][j] * (float)MAC[m][j].d; if (ge[g] < 0) ge[g] = 0; if (ge[g] > (float)GP[g].max) ge[g] = GP[g].max; } }
+    ci_push();
 }
 /* the drone moving on with no sound made: n blocks of 32. For the site's pictures */
 EXPORT(quiet) void quiet(int n) { while (n-- > 0) { pushed(); control(); for (int i = 0; i < STRINGS; i++) if (ru[i].live) for (int e = 0; e < 2; e++) for (int h = 0; h < HARM; h++) ru[i].o[e][h].a += (float)BLOCK * ru[i].o[e][h].da; } }

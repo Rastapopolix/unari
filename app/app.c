@@ -144,7 +144,7 @@ static void app_boot_shown(void) {}
 static void app_loop_start(uint32_t ms) { (void)ms; }
 static int crow_wants(void) { return un_crow_wants_(); }
 static uint32_t crow_take(uint8_t *b, uint32_t max) { return un_crow_take_(b, max); }
-static void crow_in(const uint8_t *b, uint32_t n) { (void)b; (void)n; }      /* (nothing is asked of it) */
+static void crow_in(const uint8_t *b, uint32_t n) { un_crow_heard_(b, n); }      /* what it says of its inputs */
 static void una_usb(void)                               /* what the host found, for the page USB */
 {
     static const uint8_t WHY[16] = {[UH_R_HUB] = 1, [UH_R_NOMIDI] = 2, [UH_R_LOW] = 3, [UH_R_RESET] = 4, [UH_R_ENABLE] = 4, [UH_R_DESC] = 4, [UH_R_ADDR] = 4, [UH_R_CFG] = 4, [UH_R_SETCFG] = 4, [UH_R_HUBFAIL] = 4, [UH_R_DEEP] = 4};

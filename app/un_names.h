@@ -208,6 +208,12 @@
 #pragma push_macro("GE_HOST")
 #undef GE_HOST
 #define GE_HOST un_GE_HOST
+#pragma push_macro("GE_IN1")
+#undef GE_IN1
+#define GE_IN1 un_GE_IN1
+#pragma push_macro("GE_IN2")
+#undef GE_IN2
+#define GE_IN2 un_GE_IN2
 #pragma push_macro("GE_JF")
 #undef GE_JF
 #define GE_JF un_GE_JF
@@ -542,6 +548,30 @@
 #pragma push_macro("INDIAN")
 #undef INDIAN
 #define INDIAN un_INDIAN
+#pragma push_macro("I_BEATS")
+#undef I_BEATS
+#define I_BEATS un_I_BEATS
+#pragma push_macro("I_CUT")
+#undef I_CUT
+#define I_CUT un_I_CUT
+#pragma push_macro("I_HITA")
+#undef I_HITA
+#define I_HITA un_I_HITA
+#pragma push_macro("I_HITB")
+#undef I_HITB
+#define I_HITB un_I_HITB
+#pragma push_macro("I_OFF")
+#undef I_OFF
+#define I_OFF un_I_OFF
+#pragma push_macro("I_PITCH")
+#undef I_PITCH
+#define I_PITCH un_I_PITCH
+#pragma push_macro("I_PLUCK")
+#undef I_PLUCK
+#define I_PLUCK un_I_PLUCK
+#pragma push_macro("I_TONE")
+#undef I_TONE
+#define I_TONE un_I_TONE
 #pragma push_macro("KEISU")
 #undef KEISU
 #define KEISU un_KEISU
@@ -711,6 +741,9 @@
 #pragma push_macro("P_BUZZ")
 #undef P_BUZZ
 #define P_BUZZ un_P_BUZZ
+#pragma push_macro("P_CRIN")
+#undef P_CRIN
+#define P_CRIN un_P_CRIN
 #pragma push_macro("P_CROW")
 #undef P_CROW
 #define P_CROW un_P_CROW
@@ -1245,6 +1278,27 @@
 #pragma push_macro("chorus_init")
 #undef chorus_init
 #define chorus_init un_chorus_init
+#pragma push_macro("ci_")
+#undef ci_
+#define ci_ un_ci_
+#pragma push_macro("ci_l")
+#undef ci_l
+#define ci_l un_ci_l
+#pragma push_macro("ci_n")
+#undef ci_n
+#define ci_n un_ci_n
+#pragma push_macro("ci_pl")
+#undef ci_pl
+#define ci_pl un_ci_pl
+#pragma push_macro("ci_push")
+#undef ci_push
+#define ci_push un_ci_push
+#pragma push_macro("ci_tick")
+#undef ci_tick
+#define ci_tick un_ci_tick
+#pragma push_macro("ci_word")
+#undef ci_word
+#define ci_word un_ci_word
 #pragma push_macro("clampf")
 #undef clampf
 #define clampf un_clampf
@@ -1299,6 +1353,9 @@
 #pragma push_macro("crow_buf")
 #undef crow_buf
 #define crow_buf un_crow_buf
+#pragma push_macro("crow_heard_")
+#undef crow_heard_
+#define crow_heard_ un_crow_heard_
 #pragma push_macro("crow_here")
 #undef crow_here
 #define crow_here un_crow_here
@@ -1311,6 +1368,12 @@
 #pragma push_macro("crow_read")
 #undef crow_read
 #define crow_read un_crow_read
+#pragma push_macro("crow_say")
+#undef crow_say
+#define crow_say un_crow_say
+#pragma push_macro("crow_say_buf")
+#undef crow_say_buf
+#define crow_say_buf un_crow_say_buf
 #pragma push_macro("crow_take_")
 #undef crow_take_
 #define crow_take_ un_crow_take_
@@ -1602,6 +1665,9 @@
 #pragma push_macro("head_line")
 #undef head_line
 #define head_line un_head_line
+#pragma push_macro("heard_b")
+#undef heard_b
+#define heard_b un_heard_b
 #pragma push_macro("help_for")
 #undef help_for
 #define help_for un_help_for

@@ -2,7 +2,7 @@
  * The host calls btn(b, down), key_(k, down), enc(role, steps), panel(seconds), lights(), mix(frames).
  * Buttons: FX SEL ENV LFO EDIT GLO HOME SAVE ARP SEQ PLAY REC OCT- OCT+. Roles: SELECT ALGORITHM PRESETS KNOB 1 .. 4. Key 0 is F3 */
 enum { B_FX, B_SEL, B_ENV, B_LFO, B_EDIT, B_GLO, B_HOME, B_SAVE, B_ARP, B_SEQ, B_PLAY, B_REC, B_DN, B_UP };
-enum { P_DRONE, P_MIX, P_MIXAD, P_MIXEF, P_STRING, P_STRING2, P_VOICE, P_HARM, P_BUZZ, P_MORPH, P_SWAY, P_SHIM, P_ECHO, P_SPACE, P_TAPE, P_GRIND, P_PLUCK, P_AUTO, P_KEYS, P_RAGA, P_KEYS2, P_LAND, P_JF, P_CROW, P_MIDI, P_USB, P_ABOUT, P_WHO, P_BOOK, P_PRESETS, P_FILTER, P_KA, P_KA2, P_KB, P_KB2, P_ANS, P_TIDE, PAGES };      /* (in any order: a button's own come in this one) */
+enum { P_DRONE, P_MIX, P_MIXAD, P_MIXEF, P_STRING, P_STRING2, P_VOICE, P_HARM, P_BUZZ, P_MORPH, P_SWAY, P_SHIM, P_ECHO, P_SPACE, P_TAPE, P_GRIND, P_PLUCK, P_AUTO, P_KEYS, P_RAGA, P_KEYS2, P_LAND, P_JF, P_CROW, P_MIDI, P_USB, P_ABOUT, P_WHO, P_BOOK, P_PRESETS, P_FILTER, P_KA, P_KA2, P_KB, P_KB2, P_ANS, P_TIDE, P_JRNY, PAGES };      /* (in any order: a button's own come in this one) */
 enum { X_LEVEL = 200, X_SLOT = 210, X_LOAD, X_SAVE, X_KIND, X_GROUP, X_GEAR = 300, NONE = -1 };      /* X_GEAR: gear.c's, by their numbers from there */
 #define S(k) (100 + (k))
 #define E(k) (X_GEAR + (k))
@@ -16,7 +16,7 @@ static const struct { const char *name; u8 b; i16 k[4]; } PAGE[PAGES] = {
     [P_LAND] = {"LANDSCAPE", B_GLO, {G_BEATS, G_TONE, G_ECHO, G_REVERB}}, [P_JF] = {"JF", B_GLO, {E(GE_JF), E(GE_JLEV), E(GE_JOCT), E(GE_JMODE)}}, [P_CROW] = {"CROW", B_GLO, {E(GE_C1), E(GE_C2), E(GE_C3), E(GE_C4)}}, [P_MIDI] = {"MIDI", B_GLO, {E(GE_MIDI), E(GE_CH), E(GE_BEND), E(GE_MMODE)}}, [P_USB] = {"USB", B_GLO, {E(GE_HOST), NONE, NONE, NONE}},
     [P_ABOUT] = {"ABOUT", B_GLO, {NONE, NONE, NONE, NONE}}, [P_WHO] = {"THE MARK", B_GLO, {NONE, NONE, NONE, NONE}}, [P_BOOK] = {"MANUAL", B_GLO, {NONE, NONE, NONE, NONE}}, [P_PRESETS] = {"PRESETS", B_SAVE, {X_SLOT, X_LOAD, X_SAVE, X_KIND}}, [P_FILTER] = {"FILTER", B_FX, {G_CUT, G_RES, G_LRATE, G_LDEP}},
     [P_KA] = {"STRIKE A", B_SEQ, {G_KPAT, G_KSND, G_KSPD, G_KLEV}}, [P_KA2] = {"STRIKE A2", B_SEQ, {G_KSTP, G_KHIT, G_KLOO, G_KTONE}}, [P_KB] = {"STRIKE B", B_SEQ, {G_KB, G_KB + 1, G_KB + 2, G_KB + 3}}, [P_KB2] = {"STRIKE B2", B_SEQ, {G_KB + 4, G_KB + 5, G_KB + 6, G_KB + 7}}, [P_ANS] = {"ANSWER", B_SEQ, {G_ANS, G_KECHO, G_KREV, G_KWID}},
-    [P_TIDE] = {"TIDE", B_LFO, {G_TIDE, G_TTIME, G_TAT, NONE}}};
+    [P_TIDE] = {"TIDE", B_LFO, {G_TIDE, G_TTIME, G_TAT, NONE}}, [P_JRNY] = {"JOURNEY", B_ENV, {G_JRNY, G_JTIME, G_JREST, G_JORD}}};
 #undef S
 #undef E
 static u8 page_, back_ = P_DRONE, last_[14] = {P_ECHO, P_KEYS, P_MORPH, P_SWAY, P_VOICE, P_LAND, P_DRONE, P_PRESETS, P_STRING, P_PLUCK}, down_[14], used_[14], keyd_[27], rec_, stay_ = 0;      /* stay_: PAGE TIME */
@@ -38,7 +38,8 @@ static void touched(void);
 static float page_time(void) { return stay_ == 0 ? 8.0f : stay_ == 1 ? 1e9f : 2.5f; }
 static i16 *place(int code) { return code >= X_GEAR ? &gr_[code - X_GEAR] : code >= X_LEVEL && code < X_SLOT ? &st.s[code - X_LEVEL][S_LEVEL] : code >= 100 ? &st.s[sel_][code - 100] : &st.g[code]; }
 static const par_t *par(int code) { return code >= X_GEAR ? &GEP[code - X_GEAR] : code >= X_LEVEL && code < X_SLOT ? &SP[S_LEVEL] : code >= 100 ? &SP[code - 100] : &GP[code]; }
-static void load(const drone_t *d) { for (int i = 0; i < STRINGS; i++) { ru[i].temp = 0; if (d->on[i] && !st.on[i]) ru[i].t = 99; } st = *d; tm_left = 60.0f * TIMER_[st.g[G_TIMER]]; if (!st.on[sel_]) for (int i = 0; i < STRINGS; i++) if (st.on[i]) { sel_ = (u8)i; break; } }      /* a string that sounds glides to its new pitch: nothing is cut */
+static float jr_; static int jfrom_, jto_, jback_ = 1; static u8 jgone_;      /* how long it has rested; the places it goes between; which way BACK goes; it has left the drone it began from */
+static void load(const drone_t *d) { if (jx_ < 1.0f) gone_(); jx_ = jq_ = 1.0f; jr_ = 0; jgone_ = 0; for (int i = 0; i < STRINGS; i++) { ru[i].temp = 0; if (d->on[i] && !st.on[i]) ru[i].t = 99; } st = *d; tm_left = 60.0f * TIMER_[st.g[G_TIMER]]; if (!st.on[sel_]) for (int i = 0; i < STRINGS; i++) if (st.on[i]) { sel_ = (u8)i; break; } }      /* a string that sounds glides to its new pitch: nothing is cut */
 static void tuned(int k) { const u8 F[6] = {0, R_PA, R_MA, R_NI, R_SA, st.g[G_RAGA] ? RAGA[st.g[G_RAGA] - 1].first : R_PA}; static const u8 O[4] = {1, 1, 2, 2}; if (!k) return; for (int i = 0; i < 4; i++) { st.s[i][S_RATIO] = i == 1 ? F[k] : R_SA; st.s[i][S_OCT] = O[i]; st.s[i][S_BEAT] = (i16)(i == 3 ? 85 : 80); st.on[i] = 1; } }
 static void turn(int code, int d)
 {
@@ -60,6 +61,24 @@ static int kind_of(int m) { int k = KINDS - 1; while (k && m < KIND_AT[k]) k--; 
 static void made_load(int m) { drone_t n = st; keep_old(900); drone_made(&n, m); load(&n); slot_ = SLOTS + m; kind_ = (u8)kind_of(m); kind_last[kind_] = (u8)(m - KIND_AT[kind_]); }
 static void kind_go(int d) { kind_ = (u8)lim(kind_ + d, 0, KINDS - 1); made_load(KIND_AT[kind_] + kind_last[kind_]); say(KIND_[kind_]); }
 static void kind_next(int d) { const int a = KIND_AT[kind_], n = KIND_AT[kind_ + 1] - a, m = a + (kind_last[kind_] + d + n) % n; made_load(m); say(MADE[m].name); }
+/* JOURNEY, while PLAY runs: rest, then go on to the next. The places it may go to, by PRESETS' numbers; how many */
+static int journey_places(int *l) { int n = 0; if (st.g[G_JRNY] == 1) { for (int i = 0; i < SLOTS; i++) if (slot_used[i]) l[n++] = i; } else if (st.g[G_JRNY] == 2) for (int i = KIND_AT[kind_]; i < KIND_AT[kind_ + 1]; i++) l[n++] = SLOTS + i; return n; }
+static void journey(float dt)
+{
+    static drone_t n; static int l[SLOTS + MADES]; int c, at = -1, to;
+    if (!st.g[G_JRNY] || !play_ || braking) { jr_ = 0; return; }
+    if (jx_ < 1.0f) return;
+    if ((jr_ += dt) < secs_stay(ge[G_JREST])) return;
+    jr_ = 0; c = journey_places(l); if (c < 2) return;
+    for (int i = 0; i < c; i++) if (l[i] == slot_) at = i;
+    if (at < 0) to = 0; else if (st.g[G_JORD] == 2) { to = pick_(c - 1); if (to >= at) to++; } else if (st.g[G_JORD] == 1) { if (at + jback_ < 0 || at + jback_ >= c) jback_ = -jback_; to = at + jback_; } else to = (at + 1) % c;
+    n = st; if (l[to] >= SLOTS) drone_made(&n, l[to] - SLOTS); else n = slots_[l[to]];
+    for (int k = G_JRNY; k <= G_JORD; k++) n.g[k] = st.g[k]; n.g[G_TIMER] = st.g[G_TIMER]; n.g[G_KMODE] = st.g[G_KMODE];
+    if (!jgone_) { keep_old(-1); jgone_ = 1; }                /* UNDO: back to the drone it set out from */
+    for (int i = 0; i < STRINGS; i++) { if (ru[i].temp) { st.on[i] = 0; ru[i].temp = 0; ru[i].held = 0; } jf0_[i] = st.on[i] && ru[i].live ? ru[i].f : 0; if (!st.on[i] && !ru[i].live && n.on[i]) ru[i].t = 99; }
+    jo_ = st; jfrom_ = slot_; jto_ = l[to]; slot_ = l[to]; jx_ = jq_ = 0; st = n;
+    if (!st.on[sel_]) for (int i = 0; i < STRINGS; i++) if (st.on[i]) { sel_ = (u8)i; break; }
+}
 /* SCALE's groups: none, the ten thaats, the ragas, Japan's. Where each begins among G_RAGA's; one added at the end of those goes in the last, or gets a group */
 enum { RGROUPS = 4 }; static const char *const RG_[RGROUPS] = {"NONE", "THAATS", "RAGAS", "JAPAN"}; static const u8 RG_AT[RGROUPS + 1] = {0, 1, 11, INDIAN + 1, RAGAS + 1};
 static int rgroup(void) { int k = 0; while (st.g[G_RAGA] >= RG_AT[k + 1]) k++; return k; }
@@ -159,7 +178,7 @@ static float dial_of(int code) { if (code == X_SLOT) return (float)slot_ / (floa
 static const char *lab_of(int code) { static const char *const L[6] = {"A", "B", "C", "D", "E", "F"}; return code == NONE ? "" : code == X_SLOT ? "SLOT" : code == X_LOAD ? "LOAD" : code == X_SAVE ? "SAVE" : code == X_KIND ? "KIND" : code == X_GROUP ? "GROUP" : code >= X_LEVEL && code < X_SLOT ? L[code - X_LEVEL] : par(code)->lab; }
 static void val_of(char *o, int code) { o[0] = 0; if (code >= X_GEAR) { const par_t *p = par(code); if (p->f == F_WORD) cat(o, p->w[*place(code)]); else { cati(o, *place(code) * 5); cat(o, "%"); } } else if (code == X_SLOT) { if (slot_ < SLOTS) cati(o, slot_ + 1); else { o[0] = (char)('A' + slot_ - SLOTS); o[1] = 0; } } else if (code == X_KIND) { static const char *const K_[KINDS] = {"INDI", "AMBI", "INDU", "TIBT", "JAPN"}; cat(o, slot_ < SLOTS ? "OWN" : K_[kind_of(slot_ - SLOTS)]); } else if (code == X_GROUP) cat(o, RG_[rgroup()]); else if (code >= X_SLOT) cat(o, code == X_SAVE && t_ - t_save < 1.5f ? "SURE" : "TURN"); else value_text(o, code >= X_LEVEL ? 100 + S_LEVEL : code, *place(code)); }
 static int is_list(int code) { return code != NONE && (code >= X_GEAR ? par(code)->f == F_WORD : code >= X_SLOT || (code < X_LEVEL && (par(code)->f == F_WORD || par(code)->f == F_RATIO || par(code)->f == F_NOTE || par(code)->f == F_MIN || par(code)->f == F_RAGA))); }
-static void shorten(char *o) { static const char *const W_[][2] = {{"TANPURA", "TANP"}, {"VOICE", "VOIC"}, {"METAL", "METL"}, {"LEVEL", "LEVL"}, {"BEATS", "BEAT"}, {"ROUND", "RND"}, {"SITAR", "SITR"}, {"SAROD", "SARD"}, {"VEENA", "VEEN"}, {"SANTOOR", "SANT"}, {"SARANGI", "SRNG"}, {"BANSURI", "BANS"}, {"SHEHNAI", "SHEH"}, {"STRUM", "STRM"}, {"AS IS", "ASIS"}, {"CHANT", "CHNT"}, {"SHOMYO", "SHMY"}, {"SCALE", "SCL"}, {"EVERY", "EVRY"}, {"EUCLID", "EUCL"}, {"DRIFT", "DRFT"}, {"MOTOR", "MOTR"}, {"UNDER", "UNDR"}, {"PLUCK", "PLCK"}, {"CLAVE", "CLAV"}, {"SHAKER", "SHKR"}, {"BONSHO", "BNSH"}, {"KEISU", "KEIS"}, {"CHIME", "CHIM"}, {"ANVIL", "ANVL"}, {"16/15", "16/15"}, {"45/32", "45/32"}}; for (u32 i = 0; i < sizeof W_ / sizeof *W_; i++) { const char *a = W_[i][0]; int k = 0; while (a[k] && a[k] == o[k]) k++; if (!a[k] && !o[k]) { o[0] = 0; cat(o, W_[i][1]); return; } } }
+static void shorten(char *o) { static const char *const W_[][2] = {{"TANPURA", "TANP"}, {"VOICE", "VOIC"}, {"METAL", "METL"}, {"LEVEL", "LEVL"}, {"BEATS", "BEAT"}, {"ROUND", "RND"}, {"SITAR", "SITR"}, {"SAROD", "SARD"}, {"VEENA", "VEEN"}, {"SANTOOR", "SANT"}, {"SARANGI", "SRNG"}, {"BANSURI", "BANS"}, {"SHEHNAI", "SHEH"}, {"STRUM", "STRM"}, {"AS IS", "ASIS"}, {"CHANT", "CHNT"}, {"SHOMYO", "SHMY"}, {"SCALE", "SCL"}, {"EVERY", "EVRY"}, {"EUCLID", "EUCL"}, {"DRIFT", "DRFT"}, {"MOTOR", "MOTR"}, {"UNDER", "UNDR"}, {"PLUCK", "PLCK"}, {"SLOTS", "SLOT"}, {"CLAVE", "CLAV"}, {"SHAKER", "SHKR"}, {"BONSHO", "BNSH"}, {"KEISU", "KEIS"}, {"CHIME", "CHIM"}, {"ANVIL", "ANVL"}, {"16/15", "16/15"}, {"45/32", "45/32"}}; for (u32 i = 0; i < sizeof W_ / sizeof *W_; i++) { const char *a = W_[i][0]; int k = 0; while (a[k] && a[k] == o[k]) k++; if (!a[k] && !o[k]) { o[0] = 0; cat(o, W_[i][1]); return; } } }
 static void head_line(void)
 {
     const int c = sel_ + 1; const char l[2] = {(char)('A' + sel_), 0}, *s = SOUND_[st.s[sel_][S_SOUND]]; char sh[14]; sh[0] = 0; cat(sh, s); const int tw = 6 * slen(PAGE[page_].name); if (tw + 24 >= 112 - 6 * slen(s)) { shorten(sh); s = sh; } const int sw = 6 * slen(s); u8 p[8]; const int n = pages_of(PAGE[page_].b, p); int at = 0; for (int i = 0; i < n; i++) if (p[i] == page_) at = i;
@@ -200,6 +219,16 @@ static void filter_pic(void)
     for (int x = 0; x < N; x++) { const float f = 40.0f * fm_exp2f((float)x / 13.9f) / cut, q = 1.0f - f * f, m = on ? 1.0f / ((q * q + 1.96f * f * f) * (q * q + k * k * f * f)) : 1.0f, db = 3.01f * fm_log2f(m); int y = 74 - (int)(db < -60.0f ? -60.0f : db); if (y < 53) y = 53; if (y > 106) y = 106;
         if (was >= 0) for (int s = y > was ? 1 : -1, j = was; j != y; j += s) cell(x, j, c); cell(x, y, c); was = y; }
 }
+/* JOURNEY: from where, how far, to where */
+static void place_name(char *o, int k) { o[0] = 0; if (k >= SLOTS) cat(o, MADE[k - SLOTS].name); else { cat(o, "SLOT "); cati(o, k + 1); } }
+static void journey_pic(void)
+{
+    const int c = sel_ + 1, go = jx_ < 1.0f; char o[14]; int l[SLOTS + MADES]; const int n = journey_places(l);
+    if (!go && st.g[G_JRNY] && n < 2) { cent(66, st.g[G_JRNY] == 1 ? "KEEP TWO DRONES" : "ONLY ONE THERE", 7); cent(78, st.g[G_JRNY] == 1 ? "OF YOUR OWN FIRST" : "", 7); return; }
+    place_name(o, go ? jfrom_ : slot_); text(4, 58, o, go ? c + 8 : c); for (int x = 4; x < 116; x += 3) cell(x, 74, c + 8);
+    if (go) { const int x = 4 + (int)(108.0f * jq_); box(4, 74, x - 4, 1, c); box(x - 1, 71, 5, 7, 7); place_name(o, jto_); right(116, 84, o, c); }
+    else cent(84, !st.g[G_JRNY] ? "IT STAYS" : !play_ ? "PLAY: IT SETS OUT" : "RESTING", c + 8);
+}
 /* TIDE: where each string goes, out of tune and home, over the whole of it, and where they are now */
 static void tide_pic(void)
 {
@@ -223,6 +252,7 @@ static void strike_pic(void)
 static void picture(void)
 {
     const int c = sel_ + 1, b = PAGE[page_].b;
+    if (page_ == P_JRNY) { journey_pic(); return; }
     if (b == B_EDIT || b == B_ENV) { float top = 0.05f; for (int h = 0; h < HARM; h++) if (ru[sel_].o[0][h].a > top) top = ru[sel_].o[0][h].a;
         for (int h = 0; h < HARM; h++) { const float a = ru[sel_].live ? ru[sel_].o[0][h].a / top : 0; const int y = (int)(50.0f * fm_sqrtf(a < 0 ? 0 : a)); box(12 + 3 * h, 106 - y, 2, y, c); cell(12 + 3 * h, 107, c + 8); cell(13 + 3 * h, 107, c + 8); } return; }
     if (page_ == P_FILTER) { filter_pic(); return; }
@@ -270,7 +300,7 @@ static void menu(int b)
 }
 #include "land.c"
 #include "boot.c"
-static const char *const HP[PAGES] = {[P_TIDE] = "EVERY STRING BUT A GOES OUT OF TUNE AND COMES HOME, EACH AT ITS OWN RATE. ONCE IN EVERY TIDE THEY ARE ALL PURE TOGETHER.", [P_KA] = "A IS STRUCK IN A PATTERN WHILE PLAY RUNS. BELOW: THE LAST EIGHT SECONDS. ITS STEPS AND TONE: THE NEXT PAGE.", [P_KB] = "B IS STRUCK IN A PATTERN OF ITS OWN WHILE PLAY RUNS. ITS STEPS AND TONE: THE NEXT PAGE.", [P_ANS] = "THE STRINGS RING WITH WHAT IS STRUCK. AND WHERE THE STRIKES GO.", [P_FILTER] = "THE WHOLE DRONE THROUGH ONE FILTER, BEFORE THE ECHO AND THE REVERB. ITS CURVE, OVER THE STRINGS' HARMONICS.", [P_RAGA] = "THE SCALES, IN GROUPS. KNOB 1: THE GROUP. KNOB 2: THE SCALE. BELOW: ITS NOTES, AND THE STRINGS AMONG THEM.", [P_DRONE] = "THE STRINGS AS PETALS. A STRING THAT BEATS TURNS. IN TUNE IT STANDS STILL. A WHITE KEY ADDS ONE, PLAY PLUCKS THEM.", [P_LAND] = "THE STRINGS LIE ON THE WATER. EACH SWELLS AS IT BEATS AND IS FLAT IN TUNE. ALL IN TUNE: THE STAR.", [P_JF] = "JUST FRIENDS, THROUGH CROW ON THE USB PORT. EACH VOICE IS A STRING AND FOLLOWS ITS TUNING.", [P_CROW] = "CROW'S FOUR OUTPUTS, A KNOB EACH: A STRING'S PITCH, ITS BEAT AS A SLOW WAVE, OR A PULSE AT EACH PLUCK.", [P_MIDI] = "EACH STRING ON ITS OWN MIDI CHANNEL, BENT TO ITS TUNING. THE SYNTH NEEDS THE SAME BEND RANGE.", [P_USB] = "WHAT THE USB PORT IS FOR, AND WHAT IS ON IT.",
+static const char *const HP[PAGES] = {[P_JRNY] = "WHILE PLAY RUNS, THE DRONE TURNS SLOWLY INTO THE NEXT ONE: ITS TUNING, ITS SOUNDS, ITS SPACE.", [P_TIDE] = "EVERY STRING BUT A GOES OUT OF TUNE AND COMES HOME, EACH AT ITS OWN RATE. ONCE IN EVERY TIDE THEY ARE ALL PURE TOGETHER.", [P_KA] = "A IS STRUCK IN A PATTERN WHILE PLAY RUNS. BELOW: THE LAST EIGHT SECONDS. ITS STEPS AND TONE: THE NEXT PAGE.", [P_KB] = "B IS STRUCK IN A PATTERN OF ITS OWN WHILE PLAY RUNS. ITS STEPS AND TONE: THE NEXT PAGE.", [P_ANS] = "THE STRINGS RING WITH WHAT IS STRUCK. AND WHERE THE STRIKES GO.", [P_FILTER] = "THE WHOLE DRONE THROUGH ONE FILTER, BEFORE THE ECHO AND THE REVERB. ITS CURVE, OVER THE STRINGS' HARMONICS.", [P_RAGA] = "THE SCALES, IN GROUPS. KNOB 1: THE GROUP. KNOB 2: THE SCALE. BELOW: ITS NOTES, AND THE STRINGS AMONG THEM.", [P_DRONE] = "THE STRINGS AS PETALS. A STRING THAT BEATS TURNS. IN TUNE IT STANDS STILL. A WHITE KEY ADDS ONE, PLAY PLUCKS THEM.", [P_LAND] = "THE STRINGS LIE ON THE WATER. EACH SWELLS AS IT BEATS AND IS FLAT IN TUNE. ALL IN TUNE: THE STAR.", [P_JF] = "JUST FRIENDS, THROUGH CROW ON THE USB PORT. EACH VOICE IS A STRING AND FOLLOWS ITS TUNING.", [P_CROW] = "CROW'S FOUR OUTPUTS, A KNOB EACH: A STRING'S PITCH, ITS BEAT AS A SLOW WAVE, OR A PULSE AT EACH PLUCK.", [P_MIDI] = "EACH STRING ON ITS OWN MIDI CHANNEL, BENT TO ITS TUNING. THE SYNTH NEEDS THE SAME BEND RANGE.", [P_USB] = "WHAT THE USB PORT IS FOR, AND WHAT IS ON IT.",
     [P_ABOUT] = "WHICH BUILD THIS IS. KNOB 1 LEFT: THE MAKER'S MARK. RIGHT: THE MANUAL.", [P_WHO] = "THE MAKER'S MARK. STILL STRINGS SOUND WHERE THEY PASS THROUGH THE OX.", [P_BOOK] = "POINT A PHONE AT IT: THE WHOLE MANUAL.", [P_PRESETS] = "TURN TO A DRONE, THEN LOAD. YOUR SA STAYS. ON THE FM-1 THE SOUND DIPS AS ONE IS SAVED."};
 EXPORT(panel) const u8 *panel(float dt)
 {
@@ -302,7 +332,8 @@ static float out_[2][UN_MIXN];
 /* the settings, with what the held macros push */
 static SW_HOT void pushed(void)
 {
-    for (int k = 0; k < G_N; k++) ge[k] = (float)st.g[k];
+    if (jx_ < 1.0f) for (int k = 0; k < G_N; k++) ge[k] = (float)jo_.g[k] + (float)(st.g[k] - jo_.g[k]) * jq_;
+    else for (int k = 0; k < G_N; k++) ge[k] = (float)st.g[k];
     for (int m = 0; m < 5; m++) for (int j = 0; j < 4; j++) { if (m != mac_on) { mac[m][j] *= 0.996f; if (mac[m][j] < 0.002f) mac[m][j] = 0; } if (mac[m][j] > 0) { const int g = MAC[m][j].g; ge[g] += mac[m][j] * (float)MAC[m][j].d; if (ge[g] < 0) ge[g] = 0; if (ge[g] > (float)GP[g].max) ge[g] = GP[g].max; } }
 }
 /* the drone moving on with no sound made: n blocks of 32. For the site's pictures */
@@ -310,7 +341,7 @@ EXPORT(quiet) void quiet(int n) { while (n-- > 0) { pushed(); control(); for (in
 EXPORT(mix) const float *mix(int n)                           /* n: a multiple of 32, at most 2048. Left, then right from 2048 on */
 {
     for (int i = 0; i + BLOCK <= n && i < UN_MIXN; i += BLOCK) {
-        pushed();
+        journey((float)BLOCK / SR); pushed();
         block(&out_[0][i], &out_[1][i]);
         gear_tick();
     }

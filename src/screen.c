@@ -43,8 +43,8 @@ static void value_text(char *o, int code, int v)              /* code: a setting
     case F_SPD: { const int pt = st.g[code == G_KSPD ? G_KPAT : G_KPAT + 8]; if (pt >= 5) { cat(o, "/"); cati(o, every_strike(f)); } else { const float s = secs_strike(pt, f); if (s < 0.95f) { const int t = (int)(s * 100.0f + 0.5f); cat(o, t < 10 ? ".0" : "."); cati(o, t); cat(o, "S"); } else secs(o, s); } break; }
     case F_CUT: { const int t = (int)hz_cut(f); if (v == p->max) cat(o, "OPEN"); else if (t < 1000) cati(o, t); else { cati(o, t / 1000); if (t < 10000) { cat(o, "."); cati(o, t % 1000 / 100); } cat(o, "K"); } break; }
     default:
-        if ((code == 100 + S_GLIDE || code == G_MEEND || code == G_BREATH) && !v) cat(o, "OFF"); else if (code == 100 + S_TIME && !v) cat(o, "HOLD");
-        else secs(o, code == G_SRATE ? secs_long(20.0f - f) : code == G_LRATE ? secs_lfo(f) : code == G_TTIME ? secs_tide(f) : code == G_ETIME ? secs_echo(f) : code == G_RDEC ? 0.8f * fm_exp2f(0.22f * f) : code == G_CYC ? secs_cycle(f) : code == G_BREATH ? secs_breath(f) : code == G_EVERY || code == 100 + S_TIME ? secs_long(f) : code == G_LOCK ? 0.15f + secs_glide(f) : code == 100 + S_GLIDE || code == G_MEEND ? secs_glide(f) : secs_env(f));
+        if ((code == 100 + S_GLIDE || code == G_MEEND || code == G_BREATH || code == G_JREST) && !v) cat(o, "OFF"); else if (code == 100 + S_TIME && !v) cat(o, "HOLD");
+        else secs(o, code == G_SRATE ? secs_long(20.0f - f) : code == G_LRATE ? secs_lfo(f) : code == G_TTIME ? secs_tide(f) : code == G_JTIME ? secs_go(f) : code == G_JREST ? secs_stay(f) : code == G_ETIME ? secs_echo(f) : code == G_RDEC ? 0.8f * fm_exp2f(0.22f * f) : code == G_CYC ? secs_cycle(f) : code == G_BREATH ? secs_breath(f) : code == G_EVERY || code == 100 + S_TIME ? secs_long(f) : code == G_LOCK ? 0.15f + secs_glide(f) : code == 100 + S_GLIDE || code == G_MEEND ? secs_glide(f) : secs_env(f));
     }
 }
 /* ---- the rosette ----

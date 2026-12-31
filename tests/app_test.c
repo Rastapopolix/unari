@@ -21,6 +21,7 @@ static void press(unsigned b) { hold(b); let(b); }
 static void key(unsigned k, unsigned ms_) { fm1_in.notes_pressed |= 1u << k; fm1_in.notes |= 1u << k; app_frame(fm1_ms); run_(ms_); fm1_in.notes &= ~(1u << k); app_frame(fm1_ms); audio(20); }
 static void turn_(unsigned r, int d) { static const uint8_t E[7] = {0, 1, 6, 2, 3, 4, 5}; fm1_in.enc_steps[E[r]] = (int16_t)d; app_frame(fm1_ms += 100); }
 static int strings_(void) { int n = 0, i; for (i = 0; i < un_STRINGS; i++) n += un_st.on[i]; return n; }
+static char got[2000]; static void crow_read(void) { unsigned n = 0, k; while (n < 1900 && (k = crow_take((uint8_t *)got + n, 64))) n += k; got[n] = 0; }
 int main(void)
 {
     unsigned i, lit = 0, r = 7;
@@ -40,6 +41,11 @@ int main(void)
     hold(un_B_SAVE); press(un_B_GLO); let(un_B_SAVE); run_(2000); ok("SAVE + GLO: day", un_day_ && scr[239 * 240 + 120] != 0); hold(un_B_SAVE); press(un_B_GLO); let(un_B_SAVE);
     { int o = un_oct_; hold(un_B_UP); run_(700); key(3, 40); let(un_B_UP); ok("OCT+ held: help, and nothing changes", un_oct_ == o); press(un_B_UP); ok("  tapped, an octave", un_oct_ == o + 1); }
     press(un_B_SAVE); turn_(3, -40); turn_(5, 1); turn_(5, 1); ok("SAVE: one turn asks", !un_slot_used[0]); run_(400); turn_(5, 1); ok("  the next keeps it, until power-off", un_slot_used[0] && !strcmp(un_word_, "TILL OFF")); run_(200); app_service(fm1_ms);
+    /* the USB host and Just Friends: off at power-on, nothing for crow; then on; and HOST going off lets every voice go before the port turns */
+    app_usb_host(); ok("USB HOST is off at power-on", !uh.want && !un_jf_.on); uh_crow = 1; run_(400); ok("  and crow is told nothing", !crow_wants());
+    un_made_load(4); un_jf_set(3, 1); un_jf_set(0, 1); un_jf_set(4, 1); app_usb_host(); ok("HOST on", uh.want == 1); uh.on = 1; run_(400); crow_read(); ok("crow.reset(), mode(1), four voices", !strncmp(got, "crow.reset()\nii.pullup(true) ii.jf.mode(1)\nii.jf.play_voice(1,", 62) && strstr(got, "play_voice(4,") && !strstr(got, "play_voice(5,"));
+    un_jf_set(4, 0); app_usb_host(); ok("HOST off: the port waits", uh.want == 1); run_(40); app_usb_host(); crow_read(); ok("  every voice let go, then mode(0)", !strncmp(got, "ii.jf.play_voice(1,", 19) && strstr(got, "play_voice(4,") && strstr(got, ",0.00)") && !strcmp(got + strlen(got) - 14, "ii.jf.mode(0)\n")); app_usb_host(); ok("  then it goes off", !uh.want);
+    un_jf_set(4, 1); app_usb_host(); run_(200); app_usb_host(); un_jf_set(4, 0); app_usb_host(); run_(480); app_usb_host(); ok("a crow that takes nothing: half a second, no more", uh.want == 1); run_(80); app_usb_host(); ok("  then off all the same", !uh.want); uh.on = 0; uh_crow = 0; un_jf_set(0, 0); un_jf_set(3, 0); run_(40);
     app_quiet(); peak = 0; run_(600); peak = 0; un_reverb_init(&un_rv); run_(40); peak = 0; run_(300);  ok("an update: silence", strings_() == 0 && peak < .01f);
     un_made_load(0); for (i = 0; i < 6000; i++) { r = r * 1103515245u + 12345u; switch (r >> 28 & 3) { case 0: { unsigned b = (r >> 8) % 14; if (fm1_in.buttons >> ID[b] & 1) let(b); else hold(b); break; } case 1: fm1_in.enc_steps[(r >> 8) % 7] = (int16_t)((int)(r >> 16 & 7) - 3); app_frame(fm1_ms += 40); break; default: { unsigned k = (r >> 8) % 27; if (fm1_in.notes >> k & 1) fm1_in.notes &= ~(1u << k); else { fm1_in.notes |= 1u << k; fm1_in.notes_pressed |= 1u << k; } app_frame(fm1_ms += 40); } } if (!(i & 3)) audio(20); }
     ok("6000 random presses, never past full", !over); ok("nothing was written to flash", !writes); puts(bad ? "FAILED" : "OK"); return bad;

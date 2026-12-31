@@ -73,6 +73,9 @@
 #define CHANT un_CHANT
 #pragma push_macro("CH_MAX")
 #undef CH_MAX
+#pragma push_macro("CROWQ")
+#undef CROWQ
+#define CROWQ un_CROWQ
 #pragma push_macro("CX")
 #undef CX
 #define CX un_CX
@@ -340,6 +343,14 @@
 #pragma push_macro("H_WHITE")
 #undef H_WHITE
 #define H_WHITE un_H_WHITE
+#pragma push_macro("II_EVERY")
+#undef II_EVERY
+#define II_EVERY un_II_EVERY
+#pragma push_macro("II_MOST")
+#undef II_MOST
+#define II_MOST un_II_MOST
+#pragma push_macro("II_STEP")
+#undef II_STEP
 #pragma push_macro("INDIAN")
 #undef INDIAN
 #define INDIAN un_INDIAN
@@ -732,6 +743,9 @@
 #define TIMER_ un_TIMER_
 #pragma push_macro("TP_MAX")
 #undef TP_MAX
+#pragma push_macro("TURN_EVERY")
+#undef TURN_EVERY
+#define TURN_EVERY un_TURN_EVERY
 #pragma push_macro("TWO_PI")
 #undef TWO_PI
 #pragma push_macro("Tape")
@@ -886,12 +900,60 @@
 #pragma push_macro("cores_")
 #undef cores_
 #define cores_ un_cores_
+#pragma push_macro("cq_")
+#undef cq_
+#define cq_ un_cq_
+#pragma push_macro("cq_from")
+#undef cq_from
+#define cq_from un_cq_from
+#pragma push_macro("cq_r")
+#undef cq_r
+#define cq_r un_cq_r
+#pragma push_macro("cq_tail")
+#undef cq_tail
+#define cq_tail un_cq_tail
+#pragma push_macro("cq_w")
+#undef cq_w
+#define cq_w un_cq_w
+#pragma push_macro("crow_b")
+#undef crow_b
+#define crow_b un_crow_b
+#pragma push_macro("crow_buf")
+#undef crow_buf
+#define crow_buf un_crow_buf
+#pragma push_macro("crow_busy")
+#undef crow_busy
+#define crow_busy un_crow_busy
+#pragma push_macro("crow_here")
+#undef crow_here
+#define crow_here un_crow_here
+#pragma push_macro("crow_line")
+#undef crow_line
+#define crow_line un_crow_line
+#pragma push_macro("crow_plug")
+#undef crow_plug
+#define crow_plug un_crow_plug
+#pragma push_macro("crow_read")
+#undef crow_read
+#define crow_read un_crow_read
+#pragma push_macro("crow_take_")
+#undef crow_take_
+#define crow_take_ un_crow_take_
+#pragma push_macro("crow_up_")
+#undef crow_up_
+#define crow_up_ un_crow_up_
+#pragma push_macro("crow_wants_")
+#undef crow_wants_
+#define crow_wants_ un_crow_wants_
 #pragma push_macro("day_")
 #undef day_
 #define day_ un_day_
 #pragma push_macro("dc_")
 #undef dc_
 #define dc_ un_dc_
+#pragma push_macro("decimals")
+#undef decimals
+#define decimals un_decimals
 #pragma push_macro("deck")
 #undef deck
 #define deck un_deck
@@ -1084,9 +1146,15 @@
 #pragma push_macro("help_for")
 #undef help_for
 #define help_for un_help_for
+#pragma push_macro("hit_")
+#undef hit_
+#define hit_ un_hit_
 #pragma push_macro("home")
 #undef home
 #define home un_home
+#pragma push_macro("host_on_")
+#undef host_on_
+#define host_on_ un_host_on_
 #pragma push_macro("hush")
 #undef hush
 #define hush un_hush
@@ -1099,6 +1167,15 @@
 #pragma push_macro("iabs")
 #undef iabs
 #define iabs un_iabs
+#pragma push_macro("ii_left_")
+#undef ii_left_
+#define ii_left_ un_ii_left_
+#pragma push_macro("ii_send")
+#undef ii_send
+#define ii_send un_ii_send
+#pragma push_macro("ii_t_")
+#undef ii_t_
+#define ii_t_ un_ii_t_
 #pragma push_macro("init")
 #undef init
 #define init un_init
@@ -1110,6 +1187,24 @@
 #pragma push_macro("is_list")
 #undef is_list
 #define is_list un_is_list
+#pragma push_macro("jf_")
+#undef jf_
+#define jf_ un_jf_
+#pragma push_macro("jf_mode_")
+#undef jf_mode_
+#define jf_mode_ un_jf_mode_
+#pragma push_macro("jf_set")
+#undef jf_set
+#define jf_set un_jf_set
+#pragma push_macro("jf_tick")
+#undef jf_tick
+#define jf_tick un_jf_tick
+#pragma push_macro("jf_wants")
+#undef jf_wants
+#define jf_wants un_jf_wants
+#pragma push_macro("jv_")
+#undef jv_
+#define jv_ un_jv_
 #pragma push_macro("k20")
 #undef k20
 #define k20 un_k20
@@ -1587,6 +1682,9 @@
 #pragma push_macro("stay_")
 #undef stay_
 #define stay_ un_stay_
+#pragma push_macro("step_of")
+#undef step_of
+#define step_of un_step_of
 #pragma push_macro("stretch_of")
 #undef stretch_of
 #define stretch_of un_stretch_of
@@ -1677,6 +1775,12 @@
 #pragma push_macro("turn")
 #undef turn
 #define turn un_turn
+#pragma push_macro("turn_i_")
+#undef turn_i_
+#define turn_i_ un_turn_i_
+#pragma push_macro("turn_t_")
+#undef turn_t_
+#define turn_t_ un_turn_t_
 #pragma push_macro("u32")
 #undef u32
 #define u32 un_u32
@@ -1695,6 +1799,9 @@
 #pragma push_macro("value_text")
 #undef value_text
 #define value_text un_value_text
+#pragma push_macro("volts_")
+#undef volts_
+#define volts_ un_volts_
 #pragma push_macro("wander")
 #undef wander
 #define wander un_wander

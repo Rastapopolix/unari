@@ -246,6 +246,7 @@ EXPORT(mix) const float *mix(int n)                           /* n: a multiple o
     for (int i = 0; i + BLOCK <= n && i < UN_MIXN; i += BLOCK) {
         pushed();
         block(&out_[0][i], &out_[1][i]);
+        jf_tick();
     }
     return out_[0];
 }

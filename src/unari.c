@@ -36,4 +36,5 @@ static int iabs(int v) { return v < 0 ? -v : v; }
 #include "look.c"
 #include "screen.c"
 #include "help.c"
+#include "jf.c"
 #include "panel.c"

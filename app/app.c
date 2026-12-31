@@ -3,7 +3,8 @@
  *   python3 tessera/tools/build.py --app .
  * After Strofa's app.c. The platform keeps the boot, USB, the audio interrupt and the update entry; this file defines the app_* hooks and hands the panel, the
  * screen and the sound to src/unari.c, the same code as the browser's.
- * The first test build: nothing is written to flash (the drones kept under SAVE last until the FM-1 is switched off), and no MIDI, crow or USB host yet.
+ * The first test build: nothing is written to flash (the drones kept under SAVE last until the FM-1 is switched off), and no MIDI yet. The USB host and
+ * crow (src/jf.c) are in, off at power-on, and have no page to turn them on.
  * The audio interrupt owns the strings; the hands reach them only while it waits (HANDS). */
 #include "build_options.h"
 #ifndef MELODEE_CACHE_RAM
@@ -16,7 +17,9 @@
 #define MELODEE_OTA 1                                   /* always replaceable over USB */
 #define MELODEE_OTA_DRYRUN 0
 #define MELODEE_USB_AUDIO 1
-#define MELODEE_USB_HOST 0
+#define UH_CDC 1                                        /* a crow on the host */
+#define UH_MULTI 1                                      /* (which needs this; MIDI devices beside it are not listened to yet) */
+#define MELODEE_USB_HOST 1
 #define MELODEE_CDC 0
 #define MELODEE_UART 1
 #ifndef MELODEE_ID
@@ -80,6 +83,7 @@ static void crash_where(char *b, uint32_t audio, uint32_t stage, uint32_t page, 
 #define UN_MIXN 32
 #define UN_SUBMIT(f) audio_worker_submit(f, 0)
 #define UN_JOIN() audio_worker_join()
+#define UN_PUBLISH() RING_PUBLISH()
 #define UN_SAVED "TILL OFF"                             /* (kept, but not in flash yet) */
 #if defined __has_include
 #if __has_include("build_no.h")
@@ -133,7 +137,16 @@ static void app_boot_cores(void) {}
 static void app_boot_start(void) {}
 static void app_boot_shown(void) {}
 static void app_loop_start(uint32_t ms) { (void)ms; }
-static void app_usb_host(void) {}
+static int crow_wants(void) { return un_crow_wants_(); }
+static uint32_t crow_take(uint8_t *b, uint32_t max) { return un_crow_take_(b, max); }
+static void crow_in(const uint8_t *b, uint32_t n) { (void)b; (void)n; }      /* (nothing is asked of it) */
+static void app_usb_host(void)                          /* asked to go off with voices still sounding: they are let go first, half a second at most */
+{
+    static uint32_t since;
+    if (un_host_on_ || !un_crow_busy()) since = fm1_ms;
+    uh.want = un_host_on_ || (uh.on && un_crow_busy() && fm1_ms - since < 500u);
+    uh.msg = 0;
+}
 static void app_usb_retried(uint32_t ms) { (void)ms; }
 static void app_usb_audio_switched(void) {}
 static void app_master(uint32_t k10) { una_master = k10; pn.master = (uint16_t)k10; }
@@ -219,6 +232,7 @@ static void app_audio_block(int32_t *out, uint32_t n, uint32_t t_out)
     uint32_t i, c;
     (void)t_out;
     if (!una_ready || n != UNA_BLOCK) { memset(out, 0, n * 8u); return; }
+    un_crow_here = uh_crow != 0;
     mi_r = mi_w;                                        /* (no MIDI in yet) */
     (void)un_mix((int)n);
     for (i = 0; i < n; i++)                             /* what the rounding leaves over goes to the next sample: turned low, it stays smooth */

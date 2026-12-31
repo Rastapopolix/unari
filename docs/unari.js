@@ -11,7 +11,7 @@ const string = (x, i) => { while (x.probe(4, 0) !== i) x.enc(1, 1); };
 const apart = (x) => { x.show(P.STRING); [0, 2, -3, 1].forEach((d, i) => { string(x, i); if (d) x.enc(4, d); }); }, home = (x) => { for (let i = 0; i < 4; i++) { string(x, i); key(x, LOCK); } string(x, 0); };
 /* what each picture does: set, once; then turn, every so many seconds. x.panel(3) lets a word on the screen pass */
 const DO = {
-  land: { set: (x) => { tap(x, PLAY); apart(x); string(x, 0); x.show(P.LAND); x.panel(3); }, every: 10, turn: (x, n) => { n % 2 ? home(x) : apart(x); string(x, 0); x.show(P.LAND); x.panel(3); } },
+  land: { set: (x) => { tap(x, PLAY); apart(x); string(x, 0); x.show(P.LAND); x.panel(3); }, every: 14, turn: (x, n) => { n % 2 ? home(x) : apart(x); string(x, 0); x.show(P.LAND); x.panel(3); } },
   beat: { set: (x) => { tap(x, PLAY); apart(x); string(x, 0); x.show(P.DRONE); x.panel(3); } },
   lock: { set: (x) => { apart(x); x.show(P.DRONE); string(x, 2); x.panel(3); }, every: 5, turn: (x, n) => { if (n % 2) key(x, LOCK); else { x.show(P.STRING); x.enc(4, -3); x.show(P.DRONE); x.panel(1.3); } } },
   lace: { set: (x) => { tap(x, PLAY); x.show(P.DRONE); x.panel(3); }, every: 2.4, turn: (x) => x.enc(1, 1) },

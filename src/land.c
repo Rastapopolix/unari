@@ -1,7 +1,8 @@
 /* The landscape (GLO), and the maker's mark. After Tessera's: it is to look at, it changes nothing, and what moves says something:
  *   the lines on the water   the six strings, A the farthest: one swells and falls as its string beats, and lies flat when it is pure. None: the string is off
  *   a falling leaf           a string was plucked, or a chant or a horn took a breath. It is that string's ink, and lands on its line
- *   the morning star         every string is pure (by day, the sun fills)
+ *   the morning star         small while a string beats; when every string is pure it opens, and more stars come out
+ *   the sun, by day          behind the morning's mist; when every string is pure the mist lifts and it fills
  *   the reflection           as still as the strings are, together
  * It has inks of its own (land_ink). Part of unari.c's unit. */
 #include "art.h"
@@ -11,7 +12,7 @@ static const u8 WATER_[STRINGS] = {85, 89, 94, 100, 107, 115};
 static struct { float a[STRINGS], ph[STRINGS], t[STRINGS], bp[STRINGS], calm, since; struct { float t, x, y; u8 on, i; } leaf[LEAVES]; } ld_ = {.since = 9.0f};
 static u32 land_ink(int v)
 {
-    static const u32 NI[16] = {0, 0, 0, 0, 0, 0, 0, 0xF0F0F0, 0xFFE296, 0xB8923C, 0x6E5426, 0x382C16, 0x3A5470, 0x5E5338, 0x707070, 0x2C2618}, DA[16] = {0, 0, 0, 0, 0, 0, 0, 0x222222, 0xC87800, 0xA05C08, 0x7A4408, 0x4A2806, 0x8C96B8, 0xD8BC8C, 0xC4BCA8, 0xE0D2B8};
+    static const u32 NI[16] = {0, 0, 0, 0, 0, 0, 0, 0xF0F0F0, 0xFFE296, 0xB8923C, 0x6E5426, 0x382C16, 0x3A5470, 0x5E5338, 0x707070, 0x2C2618}, DA[16] = {0, 0, 0, 0, 0, 0, 0, 0x222222, 0xD08400, 0x7C9A3C, 0x4C7430, 0x4A2E18, 0x8CA0BC, 0xE2C480, 0x8A6238, 0xCCD4D0};
     u32 c = day_ ? DA[v] : NI[v]; if (look_ == 1 && v != 7) { const u32 g = ((c >> 16) * 5 + (c >> 8 & 255) * 9 + (c & 255) * 2) >> 4; c = g << 16 | g << 8 | g; } return c;
 }
 static void leaf_(int x, int y, int d, int c) { box(x, y, 2, 1, c); box(x - 1, y + 1, 3, 1, c); box(x - 1 + d, y + 2, 3, 1, c); cell(x + d, y + 3, c); }
@@ -30,17 +31,28 @@ static void land_step(float dt)
 }
 static void land_page(float dt)
 {
-    static const u8 FEW[6][2] = {{110, 12}, {97, 36}, {113, 44}, {80, 40}, {104, 56}, {90, 6}}; float wob = 0; const float cl = ld_.calm < 0.3f ? 0 : (ld_.calm - 0.3f) / 0.7f; const int sx = 99, sy = 24;
+    /* the stars: the first SOME are always out, the rest come as the strings come to rest */
+    enum { SOME = 18, STARS = 32 };
+    static const u8 STAR[STARS][2] = {{81, 60}, {114, 5}, {76, 22}, {58, 52}, {59, 29}, {117, 35}, {105, 21}, {86, 41}, {96, 9}, {90, 23}, {103, 58}, {54, 40}, {71, 36}, {100, 50}, {72, 49}, {117, 21}, {96, 65}, {112, 62},
+        {101, 1}, {59, 60}, {115, 51}, {92, 54}, {78, 29}, {104, 14}, {69, 28}, {112, 29}, {77, 41}, {63, 44}, {65, 22}, {66, 61}, {107, 47}, {92, 2}};
+    /* the picture's parts in their inks: 1 to 3 the leaves, 4 to 6 the bank, then the figure, the trunk's three and the hills. By day the tree is green, and he and the sun are the only gold */
+    static const u8 PART[2][13] = {{0, 8, 9, 10, 9, 10, 11, 7, 8, 9, 10, 11, 12}, {0, 9, 10, 10, 10, 9, 9, 7, 8, 13, 14, 11, 12}};
+    static const struct { u8 y, w; i16 x; float v; } MIST[7] = {{76, 40, 78, 0.5f}, {73, 34, 92, -0.4f}, {70, 26, 70, 0.6f}, {66, 38, 90, -0.3f}, {44, 20, 100, 0.35f}, {41, 26, 84, -0.3f}, {30, 22, 98, 0.25f}};
+    float wob = 0; const float cl = ld_.calm < 0.3f ? 0 : (ld_.calm - 0.3f) / 0.7f; const int sx = 99, sy = 36;
     if (!sn_ok) { figure(1); memset(px, 0, sizeof px); } land_step(dt);
-    if (!day_) { for (int i = 0; i < 6; i++) cell(FEW[i][0], FEW[i][1], 14);
-        if (cl > 0) { const int n = 1 + (int)(6.0f * cl); cell(sx, sy, 7); for (int q = 1; q <= n; q++) { const int c = q * 2 <= n ? 7 : 14; cell(sx + q, sy, c); cell(sx - q, sy, c); cell(sx, sy + q, c); cell(sx, sy - q, c); } if (cl > 0.7f) { cell(sx + 1, sy + 1, 14); cell(sx - 1, sy + 1, 14); cell(sx + 1, sy - 1, 14); cell(sx - 1, sy - 1, 14); } } }
-    else for (int y = -7; y <= 7; y++) for (int x = -7; x <= 7; x++) { const int d = x * x + y * y; if (d <= 52 && (d >= 38 || (cl > 0 && (float)d <= 40.0f * cl))) cell(sx + x, sy + y, 8); }
-    for (int y = 0; y < SHORE_H; y++) for (int x = 0; x < N; x++) { const int v = SHORE[(y * N + x) >> 1] >> (x & 1 ? 0 : 4) & 15; if (v) px[y * N + x] = (u8)v; }
+    if (!day_) { for (int i = 0; i < SOME + (int)(ld_.calm * (STARS - SOME) + 0.01f); i++) cell(STAR[i][0], STAR[i][1], i % 6 == 1 ? 7 : i % 3 == 2 ? 12 : 14);
+        const int n = 1 + (int)(6.0f * cl); cell(sx, sy, 7); for (int q = 1; q <= n; q++) { const int c = cl > 0 && q * 2 <= n + 1 ? 7 : 14; cell(sx + q, sy, c); cell(sx - q, sy, c); cell(sx, sy + q, c); cell(sx, sy - q, c); }
+        if (cl > 0.7f) { cell(sx + 1, sy + 1, 14); cell(sx - 1, sy + 1, 14); cell(sx + 1, sy - 1, 14); cell(sx - 1, sy - 1, 14); } }
+    else for (int y = -7; y <= 7; y++) for (int x = -7; x <= 7; x++) { const int d = x * x + y * y; if (d <= 52) cell(sx + x, sy + y, cl > 0 && (float)d <= 52.0f * cl ? 8 : 13); }
+    for (int y = 0; y < SHORE_H; y++) for (int x = 0; x < N; x++) { const int v = SHORE[(y * N + x) >> 1] >> (x & 1 ? 0 : 4) & 15; if (v) px[y * N + x] = PART[day_][v]; }
+    if (day_) for (int x = 60; x < N; x++) { int y = 70; while (y < LINE && px[y * N + x] != 12) y++; while (++y < LINE) if (!px[y * N + x]) cell(x, y, 15); }      /* far hills, pale; the mist shows light against them */
+    if (day_) for (int i = 0; i < 7; i++) { const int half = (int)((float)MIST[i].w * 0.5f * (1.0f - cl)), mx = MIST[i].x + (int)(4.0f * sin1(t_ * 0.02f * MIST[i].v + 0.17f * (float)i) + 64.5f) - 64, my = MIST[i].y - (int)(7.0f * cl);
+        if (half > 4) for (int k = 0; k < 2; k++) for (int x = mx - half + 5 * k; x <= mx + half - 3 * k; x++) if (x >= 0 && x < N) { u8 *c = &px[(my + 1 - k) * N + x]; *c = !*c || *c == 13 ? 15 : *c == 12 || *c == 15 ? 0 : *c; } }
     for (int x = 0; x < N; x++) if (!px[LINE * N + x]) cell(x, LINE, 12);
     for (int i = 0; i < STRINGS; i++) wob += ld_.a[i]; wob = wob * 0.3f > 1.6f ? 1.6f : wob * 0.3f;
     for (int y = LINE + 1; y < N; y++) { const int d = y - LINE, s = LINE - d * 27 / 20; if (s < 0) break; if ((y & 1) && d > 14) continue;      /* upside down in the water, fainter as it goes down */
         const int off = (int)(wob * (0.5f + 0.05f * (float)d) * sin1((float)d * 0.111f + t_ * 0.3f) + 64.5f) - 64;
-        for (int x = 0; x < N; x++) { const int q = x + off, v = q < 0 || q >= N ? 0 : px[s * N + q]; if (v == 8 || v == 7) cell(x, y, d < 22 ? 13 : 15); else if (v == 9) cell(x, y, d < 10 ? 13 : 15); else if (v == 10 || v == 12) cell(x, y, 15); } }
+        for (int x = 0; x < N; x++) { const int q = x + off, v = q < 0 || q >= N ? 0 : px[s * N + q]; if (day_) { if (v == 8 || (v == 13 && x > 80)) cell(x, y, 13); else if (v && v != 15 && (v != 12 || d < 14)) cell(x, y, 15); } else if (v == 7) cell(x, y, 14); else if (v == 8) cell(x, y, d < 22 ? 13 : 15); else if (v == 9) cell(x, y, d < 10 ? 13 : 15); else if (v == 10 || v == 12) cell(x, y, 15); } }
     for (int i = 0; i < STRINGS; i++) { if (!ru[i].live) continue; const float w = 0.052f - 0.005f * (float)i, a = ld_.a[i] * sin1(ld_.ph[i] * 0.5f);      /* full twice a turn: as often as it beats */
         for (int x = 0; x < N; x++) { if (sin1((float)x * 0.0143f * (1.0f + 0.13f * (float)i) + 0.33f * (float)i) + 0.6f * sin1((float)x * 0.0334f + 0.16f * (float)i) > 0.95f) continue; cell(x, (int)((float)WATER_[i] + 0.5f + a * sin1((float)x * w)), i + 1); } }
     for (int q = 0; q < LEAVES; q++) if (ld_.leaf[q].on) {   /* slowly, side to side; where it lands a ring, and it floats off */

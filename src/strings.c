@@ -33,6 +33,7 @@ static SW_HOT float secs_env(float v) { return 0.05f * e2_(0.42f * v); }        
 static SW_HOT float secs_glide(float v) { return v < 0.5f ? 0.0f : 0.12f * e2_(0.45f * v); }      /* to a minute */
 static SW_HOT float secs_long(float v) { return 3.0f * e2_(0.3f * v); }          /* 3 s to 3 min */
 static float secs_cycle(float v) { return 1.5f * e2_(0.17f * v); }        /* 1.5 to 16 s */
+static SW_HOT float secs_hush(float v) { return 1.5f * e2_(0.22f * v); }     /* 1.5 to 32 s */
 static SW_HOT float secs_go(float v) { return 10.0f * e2_(0.35f * v); }       /* 10 s to 21 min */
 static SW_HOT float secs_stay(float v) { return v < 0.5f ? 0.0f : 3.0f * e2_(0.38f * v); }      /* to 10 min */
 static SW_HOT float secs_breath(float v) { return v < 0.5f ? 0.0f : 2.0f * e2_(0.2f * v); }      /* 2.3 to 32 s */
@@ -52,7 +53,7 @@ static SW_HOT float beat_now(int i) { return ru[i].df * (float)RAT[st.s[i][S_RAT
 static float td_, td_was;
 static SW_HOT float tide(int i)
 {
-    static const signed char N_[STRINGS] = {0, 1, -2, 3, -4, 5}; const float d = ge[G_TIDE]; if (d <= 0 || !i) return 0;
+    static const signed char N_[STRINGS] = {0, 1, -2, 3, -4, 5}; const float d = ge[G_TIDE]; if (d <= 0 || !i || ru[i].temp) return 0;
     { const float p = (td_ < 0.06f ? 0 : td_ > 0.94f ? 1.0f : (td_ - 0.06f) / 0.88f), u = p - si_(TWO_PI * p) * (1.0f / TWO_PI); return 0.0125f * d * d * si_(PI * (float)N_[i] * u); }
 }
 /* and how much of its own BEAT a string keeps meanwhile: none as they come home, so that all of them are pure */
@@ -152,7 +153,7 @@ static void plucks(void)
 static void wander(void)
 {
     au_at -= (float)BLOCK / SR; if (au_at > 0) return; au_at = secs_long(ge[G_EVERY]) * (0.7f + 0.6f * rnd01());
-    const int i = 1 + pick_(STRINGS - 1); i16 *s = st.s[i]; const float ra = k20(ge[G_RANGE]);
+    const int i = 1 + pick_(STRINGS - 1); i16 *s = st.s[i]; const float ra = k20(ge[G_RANGE]); if (st.on[i] && ru[i].temp) return;
     if (!st.on[i]) { if (rnd01() < 0.35f + 0.4f * ra && s[S_LEVEL]) { int n = 0; for (int j = 0; j < STRINGS; j++) n += st.on[j]; if (n && n < 5) { st.on[i] = 1; string_on(i); pluck(i, 0.6f); } } return; }
     switch (pick_(4)) {
     case 0: s[S_BEAT] = (i16)lim(80 + (int)(14.0f * ra * rng_f(&rn)), 0, 160); break;
@@ -273,7 +274,7 @@ static SW_HOT void side(void *none)
     for (int j = 0; j < BLOCK; j++) rw_[0][j] = rw_[1][j] = 0;
     reverb_block(&rv, rin_, rw_[0], rw_[1], BLOCK);
 }
-static int sounds_like(int i) { return st.on[i] && ru[i].live && st.s[i][S_LEVEL] && !(mute_ & 1) && !((mute_ & 2) && st.twin[i]); }
+static int sounds_like(int i) { return st.on[i] && !ru[i].temp && ru[i].live && st.s[i][S_LEVEL] && !(mute_ & 1) && !((mute_ & 2) && st.twin[i]); }
 #include "strike.c"
 static u8 cores_ = 1;
 static SW_HOT void block(float *L, float *R)

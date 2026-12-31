@@ -35,8 +35,8 @@ static void land_page(float dt)
     enum { SOME = 18, STARS = 32 };
     static const u8 STAR[STARS][2] = {{81, 60}, {114, 5}, {76, 22}, {58, 52}, {59, 29}, {117, 35}, {105, 21}, {86, 41}, {96, 9}, {90, 23}, {103, 58}, {54, 40}, {71, 36}, {100, 50}, {72, 49}, {117, 21}, {96, 65}, {112, 62},
         {101, 1}, {59, 60}, {115, 51}, {92, 54}, {78, 29}, {104, 14}, {69, 28}, {112, 29}, {77, 41}, {63, 44}, {65, 22}, {66, 61}, {107, 47}, {92, 2}};
-    /* the picture's parts in their inks: 1 to 3 the leaves, 4 to 6 the bank, then the figure, the trunk's three and the hills. By day the tree is green, and he and the sun are the only gold */
-    static const u8 PART[2][13] = {{0, 8, 9, 10, 9, 10, 11, 7, 8, 9, 10, 11, 12}, {0, 9, 10, 10, 10, 9, 9, 7, 8, 13, 14, 11, 12}};
+    /* the picture's parts in their inks: 1 to 3 the leaves, 4 to 6 the bank, then the figure, the trunk's three, the hills, and the shade between the leaves, which night leaves black. By day the tree is green, and he and the sun are the only gold */
+    static const u8 PART[2][14] = {{0, 8, 9, 10, 9, 10, 11, 7, 8, 9, 10, 11, 12, 0}, {0, 9, 9, 10, 10, 9, 9, 7, 8, 13, 14, 11, 12, 10}};
     static const struct { u8 y, w; i16 x; float v; } MIST[7] = {{76, 40, 78, 0.5f}, {73, 34, 92, -0.4f}, {70, 26, 70, 0.6f}, {66, 38, 90, -0.3f}, {44, 20, 100, 0.35f}, {41, 26, 84, -0.3f}, {30, 22, 98, 0.25f}};
     float wob = 0; const float cl = ld_.calm < 0.3f ? 0 : (ld_.calm - 0.3f) / 0.7f; const int sx = 99, sy = 36;
     if (!sn_ok) { figure(1); memset(px, 0, sizeof px); } land_step(dt);
@@ -44,7 +44,7 @@ static void land_page(float dt)
         const int n = 1 + (int)(6.0f * cl); cell(sx, sy, 7); for (int q = 1; q <= n; q++) { const int c = cl > 0 && q * 2 <= n + 1 ? 7 : 14; cell(sx + q, sy, c); cell(sx - q, sy, c); cell(sx, sy + q, c); cell(sx, sy - q, c); }
         if (cl > 0.7f) { cell(sx + 1, sy + 1, 14); cell(sx - 1, sy + 1, 14); cell(sx + 1, sy - 1, 14); cell(sx - 1, sy - 1, 14); } }
     else for (int y = -7; y <= 7; y++) for (int x = -7; x <= 7; x++) { const int d = x * x + y * y; if (d <= 52) cell(sx + x, sy + y, cl > 0 && (float)d <= 52.0f * cl ? 8 : 13); }
-    for (int y = 0; y < SHORE_H; y++) for (int x = 0; x < N; x++) { const int v = SHORE[(y * N + x) >> 1] >> (x & 1 ? 0 : 4) & 15; if (v) px[y * N + x] = PART[day_][v]; }
+    for (int y = 0; y < SHORE_H; y++) for (int x = 0; x < N; x++) { const int v = SHORE[(y * N + x) >> 1] >> (x & 1 ? 0 : 4) & 15; if (v && PART[day_][v]) px[y * N + x] = PART[day_][v]; }
     if (day_) for (int x = 60; x < N; x++) { int y = 70; while (y < LINE && px[y * N + x] != 12) y++; while (++y < LINE) if (!px[y * N + x]) cell(x, y, 15); }      /* far hills, pale; the mist shows light against them */
     if (day_) for (int i = 0; i < 7; i++) { const int half = (int)((float)MIST[i].w * 0.5f * (1.0f - cl)), mx = MIST[i].x + (int)(4.0f * sin1(t_ * 0.02f * MIST[i].v + 0.17f * (float)i) + 64.5f) - 64, my = MIST[i].y - (int)(7.0f * cl);
         if (half > 4) for (int k = 0; k < 2; k++) for (int x = mx - half + 5 * k; x <= mx + half - 3 * k; x++) if (x >= 0 && x < N) { u8 *c = &px[(my + 1 - k) * N + x]; *c = !*c || *c == 13 ? 15 : *c == 12 || *c == 15 ? 0 : *c; } }

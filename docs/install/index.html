@@ -25,7 +25,7 @@
 pre { white-space: pre-wrap; font-size: 13px; max-height: 240px; overflow: auto; } .box { margin-bottom: 40px; }
 </style>
 <div class="two"><div><h1>Install</h1><p id="lead">Looking for the newest build...</p>
-<button class="btn solid" id="rel-go" type="button" disabled>INSTALL UNARI</button><p class="note" id="rel-build" style="margin-top:12px"></p>
+<button class="btn solid" id="rel-go" type="button" disabled>INSTALL UNARI</button><p class="note" id="rel-build" style="margin-top:12px"></p><p class="note" id="rel-dl" hidden></p>
 <div class="status" id="status" role="status" aria-live="polite"></div><div class="bar" id="bar" hidden><i></i></div><details id="det" style="margin-top:16px" hidden><summary>Details</summary><pre id="log"></pre></details></div>
 <div><canvas id="way" class="pix" data-do="install" role="img" aria-label="Unari's logo. The statue rises out of the water as Unari is written, and the halo comes to rest."></canvas><p style="margin-top:16px"><button class="btn" id="demo" type="button">WATCH AN INSTALL</button></p><p class="note">Only the picture. It sends nothing to an FM-1.</p></div></div>
 <div class="box"><p><b>This is the first test build. It has not run on an FM-1 yet.</b> Back up your projects and presets first. You can put your other firmware back at any time.</p><p><b>It saves nothing.</b> The drones you keep under SAVE last until you switch the FM-1 off. It leaves what other firmwares have saved alone. There is no MIDI, crow or USB host in it yet.</p></div>
@@ -68,9 +68,10 @@ function check(raw) {
     const r = await fetch("../unari.fwsc", { cache: "no-cache" });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     rel = check(new Uint8Array(await r.arrayBuffer()));
-    let name = "The newest build";
-    try { const b = await (await fetch("../build.json", { cache: "no-cache" })).json(); if (b.build) name = `Build ${b.build}, ${b.builtAt} (${b.commit.slice(0, 7)})`; } catch (_) {}
+    let name = "The newest build", nr = 0;
+    try { const b = await (await fetch("../build.json", { cache: "no-cache" })).json(); if (b.build) name = `Build ${nr = b.build}, ${b.builtAt} (${b.commit.slice(0, 7)})`; } catch (_) {}
     $("rel-build").textContent = name; $("rel-go").textContent = "INSTALL UNARI"; $("det").hidden = false;
+    const a = document.createElement("a"); a.href = "../unari.fwsc"; a.download = a.textContent = nr ? `unari-build-${nr}.fwsc` : "unari.fwsc"; $("rel-dl").append("Download: ", a); $("rel-dl").hidden = false;
     $("lead").textContent = "Connect the FM-1 by USB and open this page in Chrome or Edge. Unari goes on over Tessera, Soft Wax or any of their relatives.";
   } catch (e) { log(`build: ${e.message}`); $("det").hidden = false; $("lead").textContent = "The newest build could not be loaded. Check the connection and open this page again."; }
   lock(false);

@@ -9,7 +9,7 @@ static float ge[G_N];                                        /* the drone's sett
 static float now_, sway_, shim_, mot_, brake_ = 1.0f, fade_ = 1.0f;
 static u32 tick_; static Rng rn = {7u};
 static u8 play_, mute_, braking; static float pl_at; static int pl_i; static float au_at, tm_left;
-static Delay dl; static Reverb rv SW_POOL; static Chorus ch SW_POOL; static Tape tp SW_POOL;      /* (SW_POOL: large, and not zeroed at power-on: sound_init sets them) */
+static Delay dl; static Reverb rv SW_POOL; static Chorus ch; static Tape tp;      /* (SW_POOL: large, and not zeroed at power-on: sound_init sets it) */
 #define GL_ONE 12000.0f                                       /* 1.0 in GRIND's loop, which is kept in 16 bits, as the echo is */
 static i16 *pool_, *gl_[2]; static int pool_n;                /* the echo's memory and GRIND's: the FM-1's app gives them (app/app.c), out of what it has */
 #ifndef UN_DEVICE
@@ -86,7 +86,7 @@ static SW_HOT float amp(int i, int h, float f)
     x = 0.1f * (float)(s[S_ODD] - 10); if (h && x > 0 && (h & 1)) a *= 1.0f - x; if (h && x < 0 && !(h & 1)) a *= 1.0f + x;
     return a > 1.5f ? 1.5f : a < 1e-6f ? 0.0f : a;            /* (never next to nothing: the FM-1 is slow at that) */
 }
-static int breathes(int k) { return k >= CHANT && k <= SHO; }
+SW_INLINE int breathes(int k) { return k >= CHANT && k <= SHO; }
 /* a breath, p from 0 to 1 through it: in quickly, held, let go, and a gap. The mouth organ sounds breathing in and out, so it only dips between, and swells */
 static SW_HOT float breath_(int k, float p) { const float e = p < 0.5f ? p : 1.0f - p; if (k == SHO) { const float d = e * 9.0f; return (0.34f + 0.66f * (d > 1 ? 1.0f : d * d * (3 - 2 * d))) * (0.7f + 0.3f * p); } if (p > 0.93f) return 0; { float q = p < 0.12f ? p / 0.12f : p > 0.78f ? (0.93f - p) / 0.15f : 1.0f; return q * q * (3 - 2 * q); } }
 /* and what shomyo's voice does on it: up into the note from under it, and near the end a slow shake, as cents of its pitch. The tuning underneath is not touched */

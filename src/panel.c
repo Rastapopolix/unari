@@ -250,7 +250,7 @@ EXPORT(mix) const float *mix(int n)                           /* n: a multiple o
     return out_[0];
 }
 /* what is kept: the seven drones, which are used, the look. The host saves these bytes when save_due says, and puts them back before it plays */
-static struct { u8 mark[4], used[SLOTS], look, day, stay; drone_t d[SLOTS]; } keep_ SW_POOL;
+static struct { u8 mark[4], used[SLOTS], look, day, stay; drone_t d[SLOTS]; } keep_;
 EXPORT(save_buf) void *save_buf(void) { return &keep_; }
 EXPORT(save_size) int save_size(void) { return (int)sizeof keep_; }
 EXPORT(save_due) int save_due(void) { if (!due_) return 0; due_ = 0; memcpy(keep_.mark, "UN3", 4); memcpy(keep_.used, slot_used, SLOTS); keep_.look = look_; keep_.day = day_; keep_.stay = stay_; for (int i = 0; i < SLOTS; i++) keep_.d[i] = slots_[i]; return 1; }
@@ -258,7 +258,7 @@ static int sane(const drone_t *d) { for (int k = 0; k < G_N; k++) if (d->g[k] < 
 /* what the browser versions before this kept (UN1, UN2): the same, each drone with fewer settings. Opened, each new setting is as it comes */
 static void from_older(int gs)
 {
-    static u8 o[sizeof keep_] SW_POOL; const u8 *p = o + ((const u8 *)keep_.d - (const u8 *)&keep_); memcpy(o, &keep_, sizeof o);
+    static u8 o[sizeof keep_]; const u8 *p = o + ((const u8 *)keep_.d - (const u8 *)&keep_); memcpy(o, &keep_, sizeof o);
     for (int i = 0; i < SLOTS; i++) { drone_t *d = &keep_.d[i]; drone_clear(d); memcpy(d->g, p, (u32)gs * 2); p += gs * 2; memcpy(d->s, p, sizeof d->s); p += sizeof d->s; memcpy(d->on, p, STRINGS); p += STRINGS; memcpy(d->twin, p, STRINGS); p += STRINGS; }
     keep_.mark[2] = '3';
 }

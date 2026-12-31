@@ -300,6 +300,18 @@
 #pragma push_macro("G_JIT")
 #undef G_JIT
 #define G_JIT un_G_JIT
+#pragma push_macro("G_JORD")
+#undef G_JORD
+#define G_JORD un_G_JORD
+#pragma push_macro("G_JREST")
+#undef G_JREST
+#define G_JREST un_G_JREST
+#pragma push_macro("G_JRNY")
+#undef G_JRNY
+#define G_JRNY un_G_JRNY
+#pragma push_macro("G_JTIME")
+#undef G_JTIME
+#define G_JTIME un_G_JTIME
 #pragma push_macro("G_KB")
 #undef G_KB
 #define G_KB un_G_KB
@@ -705,6 +717,9 @@
 #pragma push_macro("P_JF")
 #undef P_JF
 #define P_JF un_P_JF
+#pragma push_macro("P_JRNY")
+#undef P_JRNY
+#define P_JRNY un_P_JRNY
 #pragma push_macro("P_KA")
 #undef P_KA
 #define P_KA un_P_KA
@@ -1086,6 +1101,9 @@
 #pragma push_macro("amp1")
 #undef amp1
 #define amp1 un_amp1
+#pragma push_macro("amp2")
+#undef amp2
+#define amp2 un_amp2
 #pragma push_macro("au_at")
 #undef au_at
 #define au_at un_au_at
@@ -1506,6 +1524,9 @@
 #pragma push_macro("go")
 #undef go
 #define go un_go
+#pragma push_macro("gone_")
+#undef gone_
+#define gone_ un_gone_
 #pragma push_macro("gr_")
 #undef gr_
 #define gr_ un_gr_
@@ -1580,6 +1601,12 @@
 #pragma push_macro("is_list")
 #undef is_list
 #define is_list un_is_list
+#pragma push_macro("jback_")
+#undef jback_
+#define jback_ un_jback_
+#pragma push_macro("jf0_")
+#undef jf0_
+#define jf0_ un_jf0_
 #pragma push_macro("jf_")
 #undef jf_
 #define jf_ un_jf_
@@ -1595,9 +1622,39 @@
 #pragma push_macro("jf_wants")
 #undef jf_wants
 #define jf_wants un_jf_wants
+#pragma push_macro("jfrom_")
+#undef jfrom_
+#define jfrom_ un_jfrom_
+#pragma push_macro("jgone_")
+#undef jgone_
+#define jgone_ un_jgone_
+#pragma push_macro("jo_")
+#undef jo_
+#define jo_ un_jo_
+#pragma push_macro("journey")
+#undef journey
+#define journey un_journey
+#pragma push_macro("journey_pic")
+#undef journey_pic
+#define journey_pic un_journey_pic
+#pragma push_macro("journey_places")
+#undef journey_places
+#define journey_places un_journey_places
+#pragma push_macro("jq_")
+#undef jq_
+#define jq_ un_jq_
+#pragma push_macro("jr_")
+#undef jr_
+#define jr_ un_jr_
+#pragma push_macro("jto_")
+#undef jto_
+#define jto_ un_jto_
 #pragma push_macro("jv_")
 #undef jv_
 #define jv_ un_jv_
+#pragma push_macro("jx_")
+#undef jx_
+#define jx_ un_jx_
 #pragma push_macro("k20")
 #undef k20
 #define k20 un_k20
@@ -1978,6 +2035,9 @@
 #pragma push_macro("place")
 #undef place
 #define place un_place
+#pragma push_macro("place_name")
+#undef place_name
+#define place_name un_place_name
 #pragma push_macro("play_")
 #undef play_
 #define play_ un_play_
@@ -2146,12 +2206,18 @@
 #pragma push_macro("secs_glide")
 #undef secs_glide
 #define secs_glide un_secs_glide
+#pragma push_macro("secs_go")
+#undef secs_go
+#define secs_go un_secs_go
 #pragma push_macro("secs_lfo")
 #undef secs_lfo
 #define secs_lfo un_secs_lfo
 #pragma push_macro("secs_long")
 #undef secs_long
 #define secs_long un_secs_long
+#pragma push_macro("secs_stay")
+#undef secs_stay
+#define secs_stay un_secs_stay
 #pragma push_macro("secs_strike")
 #undef secs_strike
 #define secs_strike un_secs_strike
@@ -2203,6 +2269,9 @@
 #pragma push_macro("six")
 #undef six
 #define six un_six
+#pragma push_macro("sj_")
+#undef sj_
+#define sj_ un_sj_
 #pragma push_macro("slen")
 #undef slen
 #define slen un_slen

@@ -73,7 +73,7 @@ jobs:
             build.log
       - name: The package on the branch test-build
         run: |
-          mkdir out && cp tessera/build/unari*.fwsc out/unari-test.fwsc && cp build.log out/ && awk '/^[0-9a-f]+ <un_strings>:/{f=1} /^$/{f=0} f' tessera/build/melodee.dis > out/strings.dis && cd out
+          mkdir out && cp tessera/build/unari*.fwsc out/unari-test.fwsc && cp build.log out/ && { grep -m1 -E '^[^:]*un_strings>?:' -A400 tessera/build/melodee.dis > out/strings.dis || true; } && cd out
           git init -q -b test-build && git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Unari test build ${GITHUB_SHA::7}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" test-build
   pages:

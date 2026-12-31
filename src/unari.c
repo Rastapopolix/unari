@@ -15,6 +15,10 @@ void *memset(void *d, int c, unsigned n) { u8 *a = d; while (n--) *a++ = (u8)c; 
 #define EXPORT(n) __attribute__((export_name(#n)))
 #define UN_BUILD "BROWSER"
 #endif
+/* its own, no other FM-1 firmware's: what it calls itself to an installer, its USB bcdDevice, and the two letters after F0 7D */
+#define UN_ID "FM-1_627"
+#define UN_USB_BCD 0x0C01
+#define UN_SYSEX "UN"
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wsign-compare"
 #pragma clang diagnostic ignored "-Wunused-function"

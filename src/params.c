@@ -68,33 +68,37 @@ static int allowed(int q) { static const u8 L[3] = {3, 5, 7}; const int r = st.g
 typedef struct { const char *name; struct { signed char r, o, b, k, l, p; } s[STRINGS]; struct { u8 k; signed char v; } g[7]; } made_t;
 #define NO {-1, 0, 0, 0, 0, 0}
 #define TAN(f) {{R_SA, -1, 0, TANPURA, 15, 10}, {f, -1, 0, TANPURA, 15, 7}, {R_SA, 0, 0, TANPURA, 14, 9}, {R_SA, 0, 5, TANPURA, 14, 12}, NO, NO}
-static const made_t MADE[] = {
+static const made_t MADE[] = {      /* in their kinds (KIND_). Nothing saves a place in this list: it may change */
+    /* INDIA */
     {"PA", {{R_SA, -1, 0, TANPURA, 16, 10}, {R_PA, -1, 0, TANPURA, 16, 7}, {R_SA, 0, 0, TANPURA, 15, 9}, {R_SA, 0, 5, TANPURA, 15, 12}, NO, NO}, {{0, 0}}},
     {"MA", {{R_SA, -1, 0, TANPURA, 16, 10}, {R_MA, -1, 0, TANPURA, 16, 7}, {R_SA, 0, 0, TANPURA, 15, 9}, {R_SA, 0, 5, TANPURA, 15, 12}, NO, NO}, {{0, 0}}},
     {"NI", {{R_SA, -1, 0, TANPURA, 16, 10}, {R_NI, -1, 0, TANPURA, 14, 7}, {R_SA, 0, 0, TANPURA, 15, 9}, {R_SA, 0, 5, TANPURA, 15, 12}, NO, NO}, {{0, 0}}},
-    {"SHRUTI", {{R_SA, -1, 0, REED, 16, 10}, {R_PA, -1, 0, REED, 13, 8}, {R_SA, 0, 0, REED, 13, 12}, {R_SA, 0, 7, REED, 9, 6}, NO, NO}, {{G_REVERB, 6}, {G_ECHO, 0}}},
     {"TWO TAN", {{R_SA, -1, 0, TANPURA, 16, 4}, {R_PA, -1, 0, TANPURA, 15, 3}, {R_SA, 0, 0, TANPURA, 15, 5}, {R_SA, -1, 3, TANPURA, 14, 16}, {R_PA, -1, 4, TANPURA, 14, 17}, {R_SA, 0, 6, TANPURA, 14, 15}}, {{G_CYC, 6}, {G_LOOSE, 12}}},
-    {"DREAM", {{R_SA, -1, 0, SINE, 16, 10}, {R_PA, 0, 0, SINE, 13, 6}, {R_7, 0, 0, SINE, 12, 14}, {2, 1, 0, SINE, 9, 4}, {3, 1, 0, SINE, 8, 16}, NO}, {{G_LIMIT, 2}, {G_REVERB, 4}, {G_ECHO, 0}, {G_WARP, 0}, {G_JIT, 0}}},
-    {"STRINGS", {{R_SA, -2, 0, BOW, 16, 10}, {R_PA, -2, 2, BOW, 14, 5}, {R_SA, -1, 0, BOW, 14, 14}, {R_GA, -1, 0, BOW, 11, 7}, {R_NI, -1, 0, BOW, 9, 13}, NO}, {{G_REVERB, 14}, {G_SDEP, 9}, {G_SHD, 15}, {G_ECHO, 9}}},
-    {"BOWLS", {{R_SA, -1, 0, BOWL, 16, 10}, {R_PA, -1, 6, BOWL, 14, 5}, {2, 0, 0, BOWL, 13, 15}, {R_7, 0, 9, BOWL, 10, 8}, NO, NO}, {{G_REVERB, 14}, {G_CYC, 14}, {G_LOOSE, 18}, {G_ORD, 3}, {G_ECHO, 10}, {G_LIMIT, 2}}},
-    {"CHOIR", {{R_SA, -1, 0, VOICE, 16, 10}, {R_PA, -1, 0, VOICE, 14, 5}, {R_SA, 0, 4, VOICE, 13, 15}, {R_GA, 0, 0, VOICE, 11, 7}, {2, 1, 0, SINE, 7, 13}, NO}, {{G_REVERB, 15}, {G_SDEP, 7}, {G_CHO, 6}, {G_ECHO, 8}}},
-    {"ENGINE", {{R_SA, -2, 0, BOW, 18, 10}, {R_SA, -2, 5, REED, 15, 13}, {R_PA, -2, 0, REED, 12, 6}, {R_7, -2, 0, BOW, 10, 14}, NO, NO}, {{G_DRIVE, 10}, {G_MOT, 9}, {G_GFB, 5}, {G_REVERB, 6}, {G_ECHO, 2}, {G_LIMIT, 2}}},
-    {"FURNACE", {{R_SA, -2, 0, REED, 18, 10}, {R_PA, -2, 12, REED, 15, 7}, {1, -1, 0, BOW, 9, 14}, {R_7, 0, 0, METAL, 8, 4}, {10, 0, 0, METAL, 6, 16}, NO}, {{G_DRIVE, 15}, {G_GFB, 9}, {G_REVERB, 8}, {G_AIR, 16}, {G_ECHO, 4}, {G_CYC, 18}, {G_LOOSE, 20}}},
-    {"WIRES", {{R_SA, -1, 0, METAL, 14, 10}, {R_PA, -1, 8, METAL, 12, 4}, {4, 0, 0, METAL, 9, 16}, {R_SA, -2, 0, SINE, 16, 10}, NO, NO}, {{G_REVERB, 15}, {G_ECHO, 12}, {G_SHD, 18}, {G_CYC, 16}, {G_ORD, 3}, {G_LIMIT, 2}, {G_DRIVE, 3}}},
-    /* a tanpura tuned for a raga, and an instrument for the keys to play it on */
+    {"SHRUTI", {{R_SA, -1, 0, REED, 16, 10}, {R_PA, -1, 0, REED, 13, 8}, {R_SA, 0, 0, REED, 13, 12}, {R_SA, 0, 7, REED, 9, 6}, NO, NO}, {{G_REVERB, 6}, {G_ECHO, 0}}},
     {"YAMAN", TAN(R_PA), {{G_RAGA, 7}, {G_TUNING, 5}, {G_LEAD, 1 + SITAR}, {G_NAMES, 1}, {G_MEEND, 7}}},
     {"BHAIRAV", TAN(R_PA), {{G_RAGA, 6}, {G_TUNING, 5}, {G_LEAD, 1 + BANSURI}, {G_NAMES, 1}, {G_MEEND, 9}, {G_REVERB, 12}}},
     {"MALKNS", TAN(R_MA), {{G_RAGA, 13}, {G_TUNING, 5}, {G_LEAD, 1 + SARANGI}, {G_NAMES, 1}, {G_MEEND, 10}}},
     {"MARWA", TAN(R_NI), {{G_RAGA, 8}, {G_TUNING, 5}, {G_LEAD, 1 + SAROD}, {G_NAMES, 1}, {G_MEEND, 8}}},
     {"SHEHNAI", {{R_SA, 0, 0, SHEHNAI, 14, 10}, {R_PA, -1, 0, SHEHNAI, 11, 6}, {R_SA, 0, 6, SHEHNAI, 11, 14}, {R_SA, -1, 0, REED, 13, 10}, NO, NO}, {{G_RAGA, 1}, {G_LEAD, 1 + SHEHNAI}, {G_NAMES, 1}, {G_REVERB, 8}, {G_ECHO, 0}, {G_MEEND, 8}}},
     {"MANDAL", {{R_SA, -1, 0, SANTOOR, 14, 6}, {R_SA, 0, 0, SANTOOR, 14, 8}, {n_R, 0, 0, SANTOOR, 14, 11}, {R_GA, 0, 0, SANTOOR, 14, 13}, {R_PA, 0, 0, SANTOOR, 14, 15}, NO}, {{G_ORD, 5}, {G_CYC, 12}, {G_RAGA, 11}, {G_LEAD, 1 + SANTOOR}, {G_REVERB, 12}, {G_NAMES, 1}}},
-    /* a Tibetan assembly, its long horns; a Japanese one with its bowl, and the court's mouth organ, a cluster in its manner */
+    /* AMBIENT */
+    {"DREAM", {{R_SA, -1, 0, SINE, 16, 10}, {R_PA, 0, 0, SINE, 13, 6}, {R_7, 0, 0, SINE, 12, 14}, {2, 1, 0, SINE, 9, 4}, {3, 1, 0, SINE, 8, 16}, NO}, {{G_LIMIT, 2}, {G_REVERB, 4}, {G_ECHO, 0}, {G_WARP, 0}, {G_JIT, 0}}},
+    {"STRINGS", {{R_SA, -2, 0, BOW, 16, 10}, {R_PA, -2, 2, BOW, 14, 5}, {R_SA, -1, 0, BOW, 14, 14}, {R_GA, -1, 0, BOW, 11, 7}, {R_NI, -1, 0, BOW, 9, 13}, NO}, {{G_REVERB, 14}, {G_SDEP, 9}, {G_SHD, 15}, {G_ECHO, 9}}},
+    {"BOWLS", {{R_SA, -1, 0, BOWL, 16, 10}, {R_PA, -1, 6, BOWL, 14, 5}, {2, 0, 0, BOWL, 13, 15}, {R_7, 0, 9, BOWL, 10, 8}, NO, NO}, {{G_REVERB, 14}, {G_CYC, 14}, {G_LOOSE, 18}, {G_ORD, 3}, {G_ECHO, 10}, {G_LIMIT, 2}}},
+    {"CHOIR", {{R_SA, -1, 0, VOICE, 16, 10}, {R_PA, -1, 0, VOICE, 14, 5}, {R_SA, 0, 4, VOICE, 13, 15}, {R_GA, 0, 0, VOICE, 11, 7}, {2, 1, 0, SINE, 7, 13}, NO}, {{G_REVERB, 15}, {G_SDEP, 7}, {G_CHO, 6}, {G_ECHO, 8}}},
+    /* INDUSTRIAL */
+    {"ENGINE", {{R_SA, -2, 0, BOW, 18, 10}, {R_SA, -2, 5, REED, 15, 13}, {R_PA, -2, 0, REED, 12, 6}, {R_7, -2, 0, BOW, 10, 14}, NO, NO}, {{G_DRIVE, 10}, {G_MOT, 9}, {G_GFB, 5}, {G_REVERB, 6}, {G_ECHO, 2}, {G_LIMIT, 2}}},
+    {"FURNACE", {{R_SA, -2, 0, REED, 18, 10}, {R_PA, -2, 12, REED, 15, 7}, {1, -1, 0, BOW, 9, 14}, {R_7, 0, 0, METAL, 8, 4}, {10, 0, 0, METAL, 6, 16}, NO}, {{G_DRIVE, 15}, {G_GFB, 9}, {G_REVERB, 8}, {G_AIR, 16}, {G_ECHO, 4}, {G_CYC, 18}, {G_LOOSE, 20}}},
+    {"WIRES", {{R_SA, -1, 0, METAL, 14, 10}, {R_PA, -1, 8, METAL, 12, 4}, {4, 0, 0, METAL, 9, 16}, {R_SA, -2, 0, SINE, 16, 10}, NO, NO}, {{G_REVERB, 15}, {G_ECHO, 12}, {G_SHD, 18}, {G_CYC, 16}, {G_ORD, 3}, {G_LIMIT, 2}, {G_DRIVE, 3}}},
+    /* TIBET */
     {"MONKS", {{R_SA, -1, 0, CHANT, 16, 10}, {R_SA, -1, 3, CHANT, 15, 4}, {R_SA, -1, -5, CHANT, 15, 16}, {R_SA, -1, 8, CHANT, 13, 7}, {R_SA, 0, 0, BOWL, 9, 13}, NO}, {{G_REVERB, 11}, {G_ECHO, 0}, {G_LEAD, 1 + CHANT}, {G_CYC, 20}}},
     {"HORNS", {{R_SA, -2, 0, HORN, 17, 5}, {R_SA, -2, 7, HORN, 16, 15}, {R_SA, -1, 0, HORN, 11, 10}, {R_SA, -1, 4, CHANT, 12, 10}, NO, NO}, {{G_REVERB, 14}, {G_ECHO, 3}, {G_LEAD, 1 + SHEHNAI}, {G_BREATH, 15}}},
+    /* JAPAN */
     {"SHOMYO", {{R_SA, -1, 0, SHOMYO, 16, 10}, {R_SA, -1, 5, SHOMYO, 14, 4}, {R_SA, -1, -8, SHOMYO, 14, 16}, {R_PA, -2, 0, SHOMYO, 12, 8}, {R_SA, 1, 0, BOWL, 8, 13}, NO}, {{G_REVERB, 13}, {G_ECHO, 0}, {G_RAGA, 25}, {G_LEAD, 1 + SHOMYO}, {G_MEEND, 10}, {G_CYC, 20}}},
     {"SHO", {{R_SA, 1, 0, SHO, 14, 10}, {n_R, 1, 0, SHO, 13, 6}, {n_G, 1, 0, SHO, 12, 14}, {R_PA, 1, 0, SHO, 13, 4}, {n_D, 1, 0, SHO, 11, 16}, NO}, {{G_REVERB, 12}, {G_ECHO, 0}, {G_RAGA, 26}, {G_LEAD, 1 + SHOMYO}, {G_MEEND, 10}, {G_BREATH, 10}}}};
 #undef NO
-enum { MADES = sizeof MADE / sizeof *MADE, SLOTS = 7 };
+enum { MADES = sizeof MADE / sizeof *MADE, SLOTS = 7, KINDS = 5 };
+static const char *const KIND_[KINDS] = {"INDIA", "AMBIENT", "INDUSTRIAL", "TIBET", "JAPAN"}; static const u8 KIND_AT[KINDS + 1] = {0, 11, 15, 18, 20, MADES};
 static void string_new(drone_t *d, int i) { for (int k = 0; k < S_N; k++) d->s[i][k] = SP[k].def; d->on[i] = d->twin[i] = 0; }
 static void sound_set(drone_t *d, int i, int k) { static const u8 BZ[SOUNDS] = {[TANPURA] = 15, [SITAR] = 12, [VEENA] = 5}; if (d->s[i][S_SOUND] == BANSURI && k != BANSURI && d->s[i][S_AIR] == 6) d->s[i][S_AIR] = 0; d->s[i][S_SOUND] = (i16)k; d->s[i][S_BUZZ] = BZ[k]; if (k == BANSURI) d->s[i][S_AIR] = 6; }
 static void drone_clear(drone_t *d) { for (int k = 0; k < G_N; k++) d->g[k] = GP[k].def; for (int i = 0; i < STRINGS; i++) string_new(d, i); }

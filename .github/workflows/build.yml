@@ -1,5 +1,5 @@
 name: Tests and site
-# The instrument's tests on every push. On main, the browser version goes live: https://rastapopolix.github.io/unari/
+# The instrument's tests on every push. On main, the site goes live, the browser version with it: https://rastapopolix.github.io/unari/
 on:
   push:
   workflow_dispatch:
@@ -14,7 +14,7 @@ jobs:
       - run: |
           sudo apt-get update -q
           sudo apt-get install -y -q clang lld
-      - run: make && make test && test -s docs/index.html
+      - run: make && git diff --exit-code docs && make test && test -s docs/try/index.html && test -s docs/unari.wasm
       # (here, not in the job below: there the deploy can look for it before GitHub lists it, and a second try finds two)
       - uses: actions/upload-pages-artifact@v3
         with: { path: docs }

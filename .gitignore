@@ -1,3 +1,4 @@
 build/
-docs/index.html
+docs/try/
+docs/unari.wasm
 __pycache__/

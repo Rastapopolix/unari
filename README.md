@@ -2,18 +2,18 @@
 
 # Unari
 
-A drone you play by tuning it, for the M-VAVE FM-1. **[Play it in the browser](https://rastapopolix.github.io/unari/).**
+A drone you play by tuning it, for the M-VAVE FM-1. **[Its page](https://rastapopolix.github.io/unari/), [play it in the browser](https://rastapopolix.github.io/unari/try/), [the manual](https://rastapopolix.github.io/unari/manual/).**
 
 *Unari* (うなり) is Japanese for the beating of two notes that are nearly in tune, and for a hum, a groan, a drone.
 
-**The first browser version. There is nothing to install on an FM-1 yet.**
+**A browser version. There is nothing to install on an FM-1 yet.** Its own identity there will be `FM-1_627`, USB 12.01, SysEx `F0 7D 'U' 'N'`: no other firmware has them.
 
 - **Six strings**, each tuned to SA by a pure ratio. BEAT pulls one out of tune, in beats a second. Turn it until the beating stops, or press LOCK.
 - **The screen is the tuning.** A string is a chain of petals: it turns while it beats and stands still when it is locked. Alone, it shows the lace of its overtones.
 - **Eighteen sounds**, all one bank of 32 harmonics, so any can turn into any other: tanpura, reed (a harmonium or shruti box), bow, voice, sine, bowl, metal, and sketches of a sitar, sarod, veena, santoor, sarangi, bansuri and shehnai; a deep Tibetan chant and long horns, a voice for shomyo and a sho. The voices, the horns and the sho breathe (BREATH, on ENV).
 - **Scales** in pure ratios: the ten thaats, fourteen ragas more, and four from Japan. One sets the white keys, RATIO, AUTO and the tanpura's first string. For a raga that is its notes; the way it moves is the player's.
 - **Play over the drone**: MODE on PLAY, a sound for the keys, and MEEND, the slide from one held key to the next.
-- **Twenty-two drones to start from**, Indian, ambient and industrial. GRIND puts all the strings through one drive: in tune it is thick and calm, out of tune it growls at the beat.
+- **Twenty-two drones in five kinds**: India, ambient, industrial, Tibet, Japan. SAVE held and SELECT goes from one to the next. GRIND puts all the strings through one drive: in tune it is thick and calm, out of tune it growls at the beat.
 - **A landscape** (GLO), after Tessera's: a figure under a tree by still water. The strings lie on the water, swell as they beat and go flat in tune. When all are pure the star comes out.
 - No sequencer, no loops, no steps. PLAY only plucks the strings that are plucked.
 
@@ -21,7 +21,7 @@ OCT+ held explains anything you touch.
 
 ## Building
 
-`make` (clang and lld) builds the instrument as WebAssembly and `docs/index.html`, one file. `make test` runs its tests (Node). `src/` is portable C, written for the FM-1: no libm, no malloc.
+`make` (clang and lld) builds the instrument as WebAssembly, the browser version `docs/try/index.html` (one file) and the site's pages from `web/pages/`. `tools/site_art.py` draws the icons, `tools/about_qr.py` ABOUT's code. `make test` runs its tests (Node). `src/` is portable C, written for the FM-1: no libm, no malloc.
 
 ## Credits
 

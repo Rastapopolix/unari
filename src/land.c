@@ -5,6 +5,7 @@
  *   the reflection           as still as the strings are, together
  * It has inks of its own (land_ink). Part of unari.c's unit. */
 #include "art.h"
+#include "about_qr.h"
 enum { LINE = 80, LEAVES = 3 };
 static const u8 WATER_[STRINGS] = {85, 89, 94, 100, 107, 115};
 static struct { float a[STRINGS], ph[STRINGS], t[STRINGS], bp[STRINGS], calm, since; struct { float t, x, y; u8 on, i; } leaf[LEAVES]; } ld_ = {.since = 9.0f};
@@ -50,3 +51,9 @@ static void land_page(float dt)
     { char o[24]; o[0] = 0; if (t_ - t_word < 1.4f) cat(o, word_); else if (t_ - t_knob < 1.6f && mark_) { const int code = PAGE[page_].k[mark_ - 1]; char v[14]; val_of(v, code); cat(o, lab_of(code)); cat(o, " "); cat(o, v); } if (o[0]) { const int w = 6 * slen(o); box(58 - w / 2, 0, w + 5, 11, 0); cent(2, o, 7); } }
 }
 static void mark_page(void) { static const u8 K[2][4] = {{0, 8, 10, 7}, {0, 11, 13, 7}}; for (int i = 0; i < N * N; i++) px[i] = K[day_][MARK[i >> 2] >> (6 - 2 * (i & 3)) & 3]; }
+/* the manual's address, for a phone: always dark on light, four modules clear round it */
+static void book_page(void)
+{
+    const int d = 3 * ABOUT_QR_N + 24, x0 = 60 - d / 2; text(1, 0, "THE MANUAL", 8); if (!day_) box(x0, N - d, d, d, 7);
+    for (int y = 0; y < ABOUT_QR_N; y++) for (int x = 0; x < ABOUT_QR_N; x++) if (ABOUT_QR[y] >> (ABOUT_QR_N - 1 - x) & 1) box(x0 + 12 + 3 * x, N - d + 12 + 3 * y, 3, 3, day_ ? 7 : 0);
+}

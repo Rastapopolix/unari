@@ -92,8 +92,10 @@ static SW_HOT float breath_(int k, float p) { const float e = p < 0.5f ? p : 1.0
 /* and what shomyo's voice does on it: up into the note from under it, and near the end a slow shake, as cents of its pitch. The tuning underneath is not touched */
 static SW_HOT float yuri_(float p, float secs) { const float a = p < 0.14f ? (0.14f - p) / 0.14f : 0, b = p > 0.5f && p < 0.93f ? (p - 0.5f) * 2.3f : 0; return -110.0f * a * a + 26.0f * b * si_(6.2832f * 2.6f * (p - 0.5f) * secs); }
 static int plucky(int k) { return k == TANPURA || (k >= BOWL && k <= SANTOOR); }
-static void pluck(int i, float v) { ru[i].t = 0; ru[i].hit = v; if (!plucky(st.s[i][S_SOUND])) ru[i].lift = 0.8f * v; }
-static void string_on(int i) { run_t *r = &ru[i]; if (!r->live) { memset(r->o, 0, sizeof r->o); for (int e = 0; e < 2; e++) for (int h = 0; h < HARM; h++) r->o[e][h].c = r->o[e][h].cw = 1; r->env = 0; r->f = 0; r->t = 99; r->hit = 0; r->live = 1; r->br = 1; r->bp = st.s[i][S_SOUND] == SHO ? 0 : 0.37f * (float)i - (float)(int)(0.37f * (float)i); r->pan = 0.05f * (float)st.s[i][S_PAN]; } }
+static float hit_[STRINGS];                                   /* how hard each was plucked since Just Friends last heard (jf.c) */
+static u8 strk_[STRINGS];                                     /* how many times each has begun to sound, round and round: for crow and MIDI (gear.c) */
+static void pluck(int i, float v) { hit_[i] = v; strk_[i]++; ru[i].t = 0; ru[i].hit = v; if (!plucky(st.s[i][S_SOUND])) ru[i].lift = 0.8f * v; }
+static void string_on(int i) { run_t *r = &ru[i]; if (!r->live) { strk_[i]++; memset(r->o, 0, sizeof r->o); for (int e = 0; e < 2; e++) for (int h = 0; h < HARM; h++) r->o[e][h].c = r->o[e][h].cw = 1; r->env = 0; r->f = 0; r->t = 99; r->hit = 0; r->live = 1; r->br = 1; r->bp = st.s[i][S_SOUND] == SHO ? 0 : 0.37f * (float)i - (float)(int)(0.37f * (float)i); r->pan = 0.05f * (float)st.s[i][S_PAN]; } }
 static void sound_init(void)
 {
     for (int h = 0; h < HARM; h++) { const float n = (float)(h + 1); lv_[h][0] = 1.0f / n; lv_[h][1] = fm_powf(n, -0.85f); lv_[h][2] = fm_powf(n, -0.8f); lv_[h][3] = fm_powf(n, -0.6f); lv_[h][4] = fm_powf(n, -0.55f);

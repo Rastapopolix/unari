@@ -12,8 +12,8 @@ def names_in(args, text=None):
         if d["kind"] in ("FunctionDecl", "VarDecl", "TypedefDecl") and "name" in d: n.add(d["name"])
         if d["kind"] == "EnumDecl": n |= {e["name"] for e in d.get("inner", []) if e["kind"] == "EnumConstantDecl"}
     return n
-names = names_in([str(R / "src/unari.c")]) - names_in(["-xc", "-"], "#include <stdint.h>\n") - {"memcpy", "memset"}
-HOOKS = {"EXPORT", "SW_DEVICE", "SW_HOT", "SW_POOL", "UN_DEVICE", "UN_BUILD", "UN_MIXN", "UN_SUBMIT", "UN_JOIN", "UN_SAVED"}      # the app sets these
+names = names_in([str(R / "src/unari.c")]) - names_in(["-xc", "-"], "#include <stdint.h>\n") - {"memcpy", "memset", "kp_read", "kp_write"}
+HOOKS = {"EXPORT", "SW_DEVICE", "SW_HOT", "SW_POOL", "UN_DEVICE", "UN_BUILD", "UN_MIXN", "UN_SUBMIT", "UN_JOIN", "UN_SEND", "UN_PUBLISH"}      # the app sets these
 macros = {m for f in (R / "src").glob("*.[ch]") for m in re.findall(r"^\s*#define (\w+)", f.read_text(), re.M)} - HOOKS
 both = sorted(names | macros); top = "/* SPDX-License-Identifier: GPL-3.0-only */\n/* Made by tools/names.py: Unari's own names, so that none meets the platform's in the one unit */\n"
 a = top + "".join(f'#pragma push_macro("{n}")\n#undef {n}\n' + (f"#define {n} un_{n}\n" if n in names else "") for n in both)

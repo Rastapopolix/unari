@@ -2,7 +2,7 @@
  * The host calls btn(b, down), key_(k, down), enc(role, steps), panel(seconds), lights(), mix(frames).
  * Buttons: FX SEL ENV LFO EDIT GLO HOME SAVE ARP SEQ PLAY REC OCT- OCT+. Roles: SELECT ALGORITHM PRESETS KNOB 1 .. 4. Key 0 is F3 */
 enum { B_FX, B_SEL, B_ENV, B_LFO, B_EDIT, B_GLO, B_HOME, B_SAVE, B_ARP, B_SEQ, B_PLAY, B_REC, B_DN, B_UP };
-enum { P_DRONE, P_MIX, P_MIXAD, P_MIXEF, P_STRING, P_STRING2, P_VOICE, P_HARM, P_BUZZ, P_MORPH, P_SWAY, P_SHIM, P_ECHO, P_SPACE, P_TAPE, P_GRIND, P_PLUCK, P_AUTO, P_KEYS, P_RAGA, P_KEYS2, P_LAND, P_JF, P_CROW, P_MIDI, P_USB, P_ABOUT, P_WHO, P_BOOK, P_PRESETS, PAGES };
+enum { P_DRONE, P_MIX, P_MIXAD, P_MIXEF, P_STRING, P_STRING2, P_VOICE, P_HARM, P_BUZZ, P_MORPH, P_SWAY, P_SHIM, P_ECHO, P_SPACE, P_TAPE, P_GRIND, P_PLUCK, P_AUTO, P_KEYS, P_RAGA, P_KEYS2, P_LAND, P_JF, P_CROW, P_MIDI, P_USB, P_ABOUT, P_WHO, P_BOOK, P_PRESETS, P_FILTER, PAGES };      /* (in any order: a button's own come in this one) */
 enum { X_LEVEL = 200, X_SLOT = 210, X_LOAD, X_SAVE, X_KIND, X_GROUP, X_GEAR = 300, NONE = -1 };      /* X_GEAR: gear.c's, by their numbers from there */
 #define S(k) (100 + (k))
 #define E(k) (X_GEAR + (k))
@@ -14,7 +14,7 @@ static const struct { const char *name; u8 b; i16 k[4]; } PAGE[PAGES] = {
     [P_ECHO] = {"ECHO", B_FX, {G_ETIME, G_EFB, G_ETONE, G_EWOB}}, [P_SPACE] = {"SPACE", B_FX, {G_RDEC, G_RSIZE, G_RDAMP, G_CHO}}, [P_TAPE] = {"TAPE", B_FX, {G_WARP, G_JIT, G_HISS, G_SAT}}, [P_GRIND] = {"GRIND", B_FX, {G_DRIVE, G_GFB, G_MOT, G_MRATE}},
     [P_PLUCK] = {"PLUCK", B_SEQ, {G_CYC, G_ORD, G_LOOSE, G_FORCE}}, [P_AUTO] = {"AUTO", B_SEQ, {G_AUTO, G_EVERY, G_RANGE, G_TIMER}}, [P_KEYS] = {"KEYS", B_SEL, {G_KMODE, G_LIMIT, G_SA, G_FINE}}, [P_RAGA] = {"SCALE", B_SEL, {X_GROUP, G_RAGA, G_TUNING, G_NAMES}}, [P_KEYS2] = {"KEYS 2", B_SEL, {G_LEAD, G_MEEND, G_FLOOR, G_LOCK}},
     [P_LAND] = {"LANDSCAPE", B_GLO, {G_BEATS, G_TONE, G_ECHO, G_REVERB}}, [P_JF] = {"JF", B_GLO, {E(GE_JF), E(GE_JLEV), E(GE_JOCT), E(GE_JMODE)}}, [P_CROW] = {"CROW", B_GLO, {E(GE_C1), E(GE_C2), E(GE_C3), E(GE_C4)}}, [P_MIDI] = {"MIDI", B_GLO, {E(GE_MIDI), E(GE_CH), E(GE_BEND), E(GE_MMODE)}}, [P_USB] = {"USB", B_GLO, {E(GE_HOST), NONE, NONE, NONE}},
-    [P_ABOUT] = {"ABOUT", B_GLO, {NONE, NONE, NONE, NONE}}, [P_WHO] = {"THE MARK", B_GLO, {NONE, NONE, NONE, NONE}}, [P_BOOK] = {"MANUAL", B_GLO, {NONE, NONE, NONE, NONE}}, [P_PRESETS] = {"PRESETS", B_SAVE, {X_SLOT, X_LOAD, X_SAVE, X_KIND}}};
+    [P_ABOUT] = {"ABOUT", B_GLO, {NONE, NONE, NONE, NONE}}, [P_WHO] = {"THE MARK", B_GLO, {NONE, NONE, NONE, NONE}}, [P_BOOK] = {"MANUAL", B_GLO, {NONE, NONE, NONE, NONE}}, [P_PRESETS] = {"PRESETS", B_SAVE, {X_SLOT, X_LOAD, X_SAVE, X_KIND}}, [P_FILTER] = {"FILTER", B_FX, {G_CUT, G_RES, G_LRATE, G_LDEP}}};
 #undef S
 #undef E
 static u8 page_, back_ = P_DRONE, last_[14] = {P_ECHO, P_KEYS, P_MORPH, P_SWAY, P_VOICE, P_LAND, P_DRONE, P_PRESETS, P_STRING, P_PLUCK}, down_[14], used_[14], keyd_[27], rec_, stay_ = 0;      /* stay_: PAGE TIME */
@@ -188,6 +188,16 @@ static void ruler(int c)                                      /* two octaves of 
     for (int o = 0; o < 5; o++) for (int r = 0; r < 19; r++) { const float q = (float)RAT[r].n / (float)RAT[r].d; const int x = 4 + (int)(22.4f * (fm_log2f(q) + (float)o)); if (x > 117 || !allowed(r)) continue; box(x, r == 0 ? 98 : r == R_PA || r == R_MA ? 101 : 103, 1, r == 0 ? 10 : r == R_PA || r == R_MA ? 7 : 5, c + 8); }
     box(0, 107, N, 1, c + 8);
 }
+/* FILTER: the strings' harmonics from 40 Hz to 16 kHz, each in its string's ink, and the filter's curve over them where the LFO has it now */
+static void filter_pic(void)
+{
+    const int c = sel_ + 1, on = filt_on(); const float cut = hz_cut(on ? fl_now : 48.0f), k = 1.4f - 1.3f * fl_res * (2.0f - fl_res); int was = -1; float top = 0.02f;
+    for (int i = 0; i < STRINGS; i++) if (ru[i].live) for (int h = 0; h < HARM; h++) { const float a = ru[i].o[0][h].a * ru[i].gain; if (a > top) top = a; }
+    for (int i = 0; i < STRINGS; i++) if (ru[i].live) for (int h = 0; h < HARM; h++) { const float a = ru[i].o[0][h].a * ru[i].gain / top; if (a < 0.002f) continue; const int x = (int)(13.9f * fm_log2f(ru[i].f * (float)(h + 1) * 0.025f)), y = (int)(34.0f * fm_sqrtf(a)); if (x >= 0 && x < N) for (int j = 0; j < y; j += 2) cell(x, 106 - j, i + 9); }
+    for (int x = 0; x < N; x += 2) cell(x, 107, c + 8);
+    for (int x = 0; x < N; x++) { const float f = 40.0f * fm_exp2f((float)x / 13.9f) / cut, q = 1.0f - f * f, m = on ? 1.0f / ((q * q + 1.96f * f * f) * (q * q + k * k * f * f)) : 1.0f, db = 3.01f * fm_log2f(m); int y = 74 - (int)(db < -60.0f ? -60.0f : db); if (y < 53) y = 53; if (y > 106) y = 106;
+        if (was >= 0) for (int s = y > was ? 1 : -1, j = was; j != y; j += s) cell(x, j, c); cell(x, y, c); was = y; }
+}
 /* the knob pages' pictures, rows 52 to 107. A string's sound: its 32 harmonics as they are now. Its tuning: two octaves of SA, every ratio a tick, the strings on it.
  * The whole drone's: the six strings unrolled, their waves running as the petals turn */
 static void picture(void)
@@ -195,6 +205,7 @@ static void picture(void)
     const int c = sel_ + 1, b = PAGE[page_].b;
     if (b == B_EDIT || b == B_ENV) { float top = 0.05f; for (int h = 0; h < HARM; h++) if (ru[sel_].o[0][h].a > top) top = ru[sel_].o[0][h].a;
         for (int h = 0; h < HARM; h++) { const float a = ru[sel_].live ? ru[sel_].o[0][h].a / top : 0; const int y = (int)(50.0f * fm_sqrtf(a < 0 ? 0 : a)); box(12 + 3 * h, 106 - y, 2, y, c); cell(12 + 3 * h, 107, c + 8); cell(13 + 3 * h, 107, c + 8); } return; }
+    if (page_ == P_FILTER) { filter_pic(); return; }
     if (b == B_GLO) { gear_page(page_ - P_JF); return; }
     if (b == B_ARP || b == B_SEL) {
         ruler(c); int row[STRINGS], xs[STRINGS]; for (int i = 0; i < STRINGS; i++) { row[i] = -1; if (!st.on[i]) continue; xs[i] = 4 + (int)(22.4f * fm_log2f(4.0f * (ru[i].live ? ru[i].f : pure_hz(st.s[i])) / sa_hz())); row[i] = 0; for (int j = 0; j < i; j++) if (row[j] == row[i] && iabs(xs[i] - xs[j]) < 8) { row[i]++; j = -1; } }
@@ -237,7 +248,7 @@ static void menu(int b)
 }
 #include "land.c"
 #include "boot.c"
-static const char *const HP[PAGES] = {[P_RAGA] = "THE SCALES, IN GROUPS. KNOB 1: THE GROUP. KNOB 2: THE SCALE. BELOW: ITS NOTES, AND THE STRINGS AMONG THEM.", [P_DRONE] = "THE STRINGS AS PETALS. A STRING THAT BEATS TURNS. IN TUNE IT STANDS STILL. A WHITE KEY ADDS ONE, PLAY PLUCKS THEM.", [P_LAND] = "THE STRINGS LIE ON THE WATER. EACH SWELLS AS IT BEATS AND IS FLAT IN TUNE. ALL IN TUNE: THE STAR.", [P_JF] = "JUST FRIENDS, THROUGH CROW ON THE USB PORT. EACH VOICE IS A STRING AND FOLLOWS ITS TUNING.", [P_CROW] = "CROW'S FOUR OUTPUTS, A KNOB EACH: A STRING'S PITCH, ITS BEAT AS A SLOW WAVE, OR A PULSE AT EACH PLUCK.", [P_MIDI] = "EACH STRING ON ITS OWN MIDI CHANNEL, BENT TO ITS TUNING. THE SYNTH NEEDS THE SAME BEND RANGE.", [P_USB] = "WHAT THE USB PORT IS FOR, AND WHAT IS ON IT.",
+static const char *const HP[PAGES] = {[P_FILTER] = "THE WHOLE DRONE THROUGH ONE FILTER, BEFORE THE ECHO AND THE REVERB. ITS CURVE, OVER THE STRINGS' HARMONICS.", [P_RAGA] = "THE SCALES, IN GROUPS. KNOB 1: THE GROUP. KNOB 2: THE SCALE. BELOW: ITS NOTES, AND THE STRINGS AMONG THEM.", [P_DRONE] = "THE STRINGS AS PETALS. A STRING THAT BEATS TURNS. IN TUNE IT STANDS STILL. A WHITE KEY ADDS ONE, PLAY PLUCKS THEM.", [P_LAND] = "THE STRINGS LIE ON THE WATER. EACH SWELLS AS IT BEATS AND IS FLAT IN TUNE. ALL IN TUNE: THE STAR.", [P_JF] = "JUST FRIENDS, THROUGH CROW ON THE USB PORT. EACH VOICE IS A STRING AND FOLLOWS ITS TUNING.", [P_CROW] = "CROW'S FOUR OUTPUTS, A KNOB EACH: A STRING'S PITCH, ITS BEAT AS A SLOW WAVE, OR A PULSE AT EACH PLUCK.", [P_MIDI] = "EACH STRING ON ITS OWN MIDI CHANNEL, BENT TO ITS TUNING. THE SYNTH NEEDS THE SAME BEND RANGE.", [P_USB] = "WHAT THE USB PORT IS FOR, AND WHAT IS ON IT.",
     [P_ABOUT] = "WHICH BUILD THIS IS. KNOB 1 LEFT: THE MAKER'S MARK. RIGHT: THE MANUAL.", [P_WHO] = "THE MAKER'S MARK. STILL STRINGS SOUND WHERE THEY PASS THROUGH THE OX.", [P_BOOK] = "POINT A PHONE AT IT: THE WHOLE MANUAL.", [P_PRESETS] = "TURN TO A DRONE, THEN LOAD. YOUR SA STAYS. ON THE FM-1 THE SOUND DIPS AS ONE IS SAVED."};
 EXPORT(panel) const u8 *panel(float dt)
 {
@@ -287,16 +298,16 @@ EXPORT(mix) const float *mix(int n)                           /* n: a multiple o
 static struct { u8 mark[4], used[SLOTS], look, day, stay; drone_t d[SLOTS]; } keep_;
 EXPORT(save_buf) void *save_buf(void) { return &keep_; }
 EXPORT(save_size) int save_size(void) { return (int)sizeof keep_; }
-EXPORT(save_due) int save_due(void) { if (!due_) return 0; due_ = 0; memcpy(keep_.mark, "UN3", 4); memcpy(keep_.used, slot_used, SLOTS); keep_.look = look_; keep_.day = day_; keep_.stay = stay_; for (int i = 0; i < SLOTS; i++) keep_.d[i] = slots_[i]; return 1; }
+EXPORT(save_due) int save_due(void) { if (!due_) return 0; due_ = 0; memcpy(keep_.mark, "UN4", 4); memcpy(keep_.used, slot_used, SLOTS); keep_.look = look_; keep_.day = day_; keep_.stay = stay_; for (int i = 0; i < SLOTS; i++) keep_.d[i] = slots_[i]; return 1; }
 static int sane(const drone_t *d) { for (int k = 0; k < G_N; k++) if (d->g[k] < 0 || d->g[k] > GP[k].max) return 0; for (int i = 0; i < STRINGS; i++) { if (d->on[i] > 1 || d->twin[i] > 1) return 0; for (int k = 0; k < S_N; k++) if (d->s[i][k] < 0 || d->s[i][k] > SP[k].max) return 0; } return 1; }
-/* what the browser versions before this kept (UN1, UN2): the same, each drone with fewer settings. Opened, each new setting is as it comes */
+/* what the browser versions before this kept (UN1 to UN3): the same, each drone with fewer settings. Opened, each new setting is as it comes */
 static void from_older(int gs)
 {
     static u8 o[sizeof keep_]; const u8 *p = o + ((const u8 *)keep_.d - (const u8 *)&keep_); memcpy(o, &keep_, sizeof o);
     for (int i = 0; i < SLOTS; i++) { drone_t *d = &keep_.d[i]; drone_clear(d); memcpy(d->g, p, (u32)gs * 2); p += gs * 2; memcpy(d->s, p, sizeof d->s); p += sizeof d->s; memcpy(d->on, p, STRINGS); p += STRINGS; memcpy(d->twin, p, STRINGS); p += STRINGS; }
-    keep_.mark[2] = '3';
+    keep_.mark[2] = '4';
 }
-EXPORT(save_open) int save_open(void) { if (keep_.mark[0] == 'U' && keep_.mark[1] == 'N') { if (keep_.mark[2] == '1') from_older(G_N1); else if (keep_.mark[2] == '2') from_older(G_N2); } if (keep_.mark[0] != 'U' || keep_.mark[1] != 'N' || keep_.mark[2] != '3') return 0; for (int i = 0; i < SLOTS; i++) if (keep_.used[i] == 1 && sane(&keep_.d[i])) { slots_[i] = keep_.d[i]; slot_used[i] = 1; } look_ = (u8)(keep_.look % LOOKS); day_ = keep_.day == 1; return 1; }
+EXPORT(save_open) int save_open(void) { if (keep_.mark[0] == 'U' && keep_.mark[1] == 'N') { if (keep_.mark[2] == '1') from_older(G_N1); else if (keep_.mark[2] == '2') from_older(G_N2); else if (keep_.mark[2] == '3') from_older(G_N3); } if (keep_.mark[0] != 'U' || keep_.mark[1] != 'N' || keep_.mark[2] != '4') return 0; for (int i = 0; i < SLOTS; i++) if (keep_.used[i] == 1 && sane(&keep_.d[i])) { slots_[i] = keep_.d[i]; slot_used[i] = 1; } look_ = (u8)(keep_.look % LOOKS); day_ = keep_.day == 1; return 1; }
 EXPORT(init) void init(void) { sound_init(); gear_init(); drone_clear(&st); drone_made(&st, 0); for (int i = 0; i < STRINGS; i++) { ru[i].t = 99; ru[i].f = 0; } slot_ = SLOTS; has_old = 0; for (int k = 0; k < G_N; k++) ge[k] = (float)st.g[k]; }
 EXPORT(probe) float probe(int w, int i) { switch (w) { case 0: return ru[i].f; case 1: return beat_now(i); case 2: return st.on[i]; case 3: return ru[i].still; case 4: return sel_; case 5: return page_; case 6: return st.g[i]; case 7: return st.s[sel_][i]; case 8: return play_; case 9: return sa_hz(); case 10: return PAGES; case 11: return (float)petals(i); case 12: return MADES; case 13: return slot_ < SLOTS ? -1 : slot_ - SLOTS; default: return 0; } }
 EXPORT(show) void show(int p) { go(lim(p, 0, PAGES - 1)); }

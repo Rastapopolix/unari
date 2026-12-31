@@ -20,8 +20,13 @@
 <header class="top"><a class="brand" href="./"><img src="./img/brand.svg" width="32" height="32" alt="">UNARI</a><nav aria-label="Pages"><a href="try/">PLAY</a><a href="manual/">MANUAL</a><a href="install/">INSTALL</a><a href="https://github.com/Rastapopolix/unari">SOURCE</a><button type="button" id="theme">DAY</button></nav></header>
 <main>
 <div class="hero2"><div><h1>Unari</h1><p>A drone you play by tuning it, for the <span style="white-space:nowrap">M-VAVE</span> FM-1.</p><p>Six strings, each at a pure interval. Pull one out of tune and it beats. Bring it back and it stands still.</p><div class="btns"><a class="btn solid" href="try/">PLAY IT HERE</a><a class="btn" href="manual/">MANUAL</a></div></div>
+<<<<<<< HEAD
 <canvas class="pix scr" data-do="land" role="img" aria-label="A figure sits upright under a great tree, by still water. Four strings lie on the water as lines. They swell as they beat, go flat as they come into tune, and then a star comes out"></canvas></div>
 <div class="box" style="margin-bottom:56px"><p><b>There is a first test build for the FM-1.</b> It hasn't run on one yet, so back up your projects before you <a href="install/">install it</a>. The browser version runs the same code.</p></div>
+=======
+<canvas class="pix scr" data-do="land" role="img" aria-label="A figure sits upright under a great tree, by still water. Four strings lie on the water as lines. They swell as they beat, go flat as they come into tune, and then the morning star opens and more stars come out"></canvas></div>
+<div class="box" style="margin-bottom:56px"><p><b>For now it plays in the browser.</b> It runs the same code the FM-1 will. There is nothing to install on an FM-1 yet.</p></div>
+>>>>>>> origin/main
 <section><h2>Tune it by eye and ear</h2><div class="three">
 <figure><canvas class="pix scr" data-do="beat" role="img" aria-label="The main screen: each string a ring of petals, some of them turning"></canvas><figcaption><h3>It beats</h3><p>Each string is a chain of petals round one circle. Out of tune, it turns once for every beat you hear.</p></figcaption></figure>
 <figure><canvas class="pix scr" data-do="lock" role="img" aria-label="String C turns, slows and stops"></canvas><figcaption><h3>It locks</h3><p>Turn it until the petals stop, or press LOCK and hear the beating slow down and disappear.</p></figcaption></figure>
@@ -42,7 +47,7 @@ const F = "https://rastapopolix.github.io/tessera/family/family.js";
 try { if ((await (await fetch(F)).text()).includes('["unari"')) { const s = document.createElement("script"); s.src = F; document.head.append(s); } } catch (e) { /* the links stay */ }
 </script></section>
 </main>
-<footer><div class="by"><img src="img/mark.png" width="184" height="184" alt="The maker's mark: a herdboy plays his flute on an ox. Still strings cross the picture, and sound where they pass through the ox"><div><p class="px">BY THEO DAINIS</p><p>Made with Claude. GPL-3.0. On <a href="https://github.com/Rastapopolix/tessera">Tessera</a>'s FM-1 platform, which comes from Melodee by keremimo and Felucca by Leo Kuroshita, Hügelton Instruments. The echo, reverb and tape are <a href="https://rastapopolix.github.io/reel/">Reel</a>'s. No connection with M-VAVE.</p></div></div></footer>
+<footer><div class="by"><img src="img/mark.png" width="184" height="184" alt="The maker's mark: a herdboy plays his flute on an ox. Still strings cross the picture, and sound where they pass through the ox"><div><p class="px">BY <a href="https://rastapopolix.github.io/about.html">THEO DAINIS</a></p><p>Made with Claude. GPL-3.0. On <a href="https://github.com/Rastapopolix/tessera">Tessera</a>'s FM-1 platform, which comes from Melodee by keremimo and Felucca by Leo Kuroshita, Hügelton Instruments. The echo, reverb and tape are <a href="https://rastapopolix.github.io/reel/">Reel</a>'s. No connection with M-VAVE.</p></div></div></footer>
 </div>
 <script type="module" src="unari.js"></script>
 </body>

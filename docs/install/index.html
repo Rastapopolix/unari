@@ -21,6 +21,7 @@
 <main>
 <style>
 .two { padding: 24px 0 40px; } .status { border: 2px solid var(--ink); padding: 16px; margin: 24px 0 0; white-space: pre-wrap; } .status:empty { display: none; }
+input[type=file] { font: 14px var(--body); color: var(--text); max-width: 100%; } input[type=file]::file-selector-button { font: 16px/1 var(--px); padding: 12px 12px 10px; margin-right: 12px; border: 2px solid var(--ink); background: var(--bg); color: var(--ink); cursor: pointer; }
 .bar { height: 16px; border: 2px solid var(--ink); margin: 16px 0; position: relative; } .bar i { position: absolute; inset: 2px auto 2px 2px; background: var(--ink); width: 0; } .bar[hidden] { display: none; }
 pre { white-space: pre-wrap; font-size: 13px; max-height: 240px; overflow: auto; } .box { margin-bottom: 40px; }
 </style>
@@ -29,6 +30,7 @@ pre { white-space: pre-wrap; font-size: 13px; max-height: 240px; overflow: auto;
 <div class="status" id="status" role="status" aria-live="polite"></div><div class="bar" id="bar" hidden><i></i></div><details id="det" style="margin-top:16px" hidden><summary>Details</summary><pre id="log"></pre></details></div>
 <div><canvas id="way" class="pix" data-do="install" role="img" aria-label="Unari's logo. The statue rises out of the water as Unari is written, and the halo comes to rest."></canvas><p style="margin-top:16px"><button class="btn" id="demo" type="button">WATCH AN INSTALL</button></p><p class="note">Only the picture. It sends nothing to an FM-1.</p></div></div>
 <div class="box"><p><b>This is the first test build. It has not run on an FM-1 yet.</b> Back up your projects and presets first. You can put your other firmware back at any time.</p><p><b>It saves nothing.</b> The drones you keep under SAVE last until you switch the FM-1 off. It leaves what other firmwares have saved alone. There is no MIDI, crow or USB host in it yet.</p></div>
+<section><h2>A file from this computer</h2><p>A <code>.fwsc</code> you built or downloaded. The browser checks it here and sends it nowhere else.</p><p><input id="local" type="file" accept=".fwsc" aria-label="Unari package (.fwsc)"></p><button class="btn" id="local-go" type="button" disabled>INSTALL THIS FILE</button></section>
 <section><h2>What you need</h2><p>Chrome or Edge and a USB cable. An FM-1 on the official firmware needs <a href="https://rastapopolix.github.io/tessera/webapp/installer/">Tessera</a> first. Unari has its own ID, FM-1_627, and this page only accepts a file with that ID.</p></section>
 <section><h2>Once it's on</h2><ol><li>Turn the volume down, then press <b>PLAY</b>. A tanpura: four strings, plucked in turn.</li><li>Hold <b>SAVE</b> and turn <b>SELECT</b> for another kind of drone, or <b>ALGORITHM</b> for the next of its kind.</li><li>Press <b>GLO</b> until <b>ABOUT</b> shows. <b>LOAD</b> is how hard the FM-1 works, <b>H</b> how many harmonics a string has (32 is all of them), and <b>2C</b> means both cores are at work.</li></ol></section>
 <section><h2>If something goes wrong</h2><ol><li>Close other apps that use MIDI: a DAW, an editor, another tab. On Windows a MIDI port has one owner at a time.</li><li>Don't unplug the FM-1 while it writes. If the install is cut off, press Install again: the FM-1 waits in update mode until it is finished.</li><li>Still stuck? Hold <b>OCT-</b> alone while you switch on. The key lights flash three times. Press Install again.</li><li>To go back, open the install page of the firmware you want. It goes on over Unari the same way.</li></ol></section>
@@ -43,8 +45,8 @@ const $ = (id) => document.getElementById(id);
 const say = (s) => { $("status").textContent = s; };
 const log = (s) => { $("log").textContent += s + "\n"; };
 const bar = (pct) => { $("bar").hidden = pct === null; if (pct !== null) $("bar").firstChild.style.width = `calc(${pct}% - 4px)`; cut(pct); };
-let rel = null, writing = false;
-const lock = (on) => { writing = on; $("rel-go").disabled = on || !rel; };
+let rel = null, local = null, writing = false;
+const lock = (on) => { writing = on; $("rel-go").disabled = on || !rel; $("local-go").disabled = on || !local; $("local").disabled = on; };
 addEventListener("beforeunload", (e) => { if (writing) { e.preventDefault(); e.returnValue = ""; } });
 
 /* the statue rises as the install goes (unari.js); cut off, it stops there, faint */
@@ -126,6 +128,15 @@ async function flash(image) {
   lock(false);
 }
 $("rel-go").addEventListener("click", () => rel && flash(rel));
+$("local").addEventListener("change", async () => {
+  local = null; lock(false);
+  const f = $("local").files[0];
+  if (!f) return;
+  try { local = check(new Uint8Array(await f.arrayBuffer())); say(`${f.name}: Unari, ready to install.`); }
+  catch (e) { say(`${f.name}: ${e.message}`); }
+  lock(false);
+});
+$("local-go").addEventListener("click", () => local && flash(local));
 
 /* the picture alone: an install that writes nothing */
 $("demo").addEventListener("click", () => {

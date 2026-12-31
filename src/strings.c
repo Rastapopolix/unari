@@ -42,6 +42,17 @@ static SW_HOT float pure_hz(const i16 *s) { const rat_t *r = &RAT[s[S_RATIO]]; s
 static const float APART[STRINGS] = {0, 0.37f, -0.53f, 0.71f, -0.89f, 1.13f};
 static SW_HOT float beat_set(int i) { return 0.1f * (float)(st.s[i][S_BEAT] - 80) + APART[i] * 0.02f * ge[G_BEATS] * ge[G_BEATS] * 0.5f; }
 static SW_HOT float beat_now(int i) { return ru[i].df * (float)RAT[st.s[i][S_RATIO]].d; }      /* beats a second, as they are heard now */
+/* TIDE: every string out of tune and back, B once in the time it takes, C twice .. F five times, the lowest slowest, and A not at all. They set out slowly and come home slowly, all in the
+ * same moment; td_ is where in it they are, 0 to 1 */
+static float td_, td_was;
+static SW_HOT float tide(int i)
+{
+    static const signed char N_[STRINGS] = {0, 1, -2, 3, -4, 5}; const float d = ge[G_TIDE]; if (d <= 0 || !i) return 0;
+    { const float p = (td_ < 0.06f ? 0 : td_ > 0.94f ? 1.0f : (td_ - 0.06f) / 0.88f), u = p - si_(TWO_PI * p) * (1.0f / TWO_PI); return 0.0125f * d * d * si_(PI * (float)N_[i] * u); }
+}
+/* and how much of its own BEAT a string keeps meanwhile: none as they come home, so that all of them are pure */
+static SW_HOT float ebb(void) { float q; if (ge[G_TIDE] <= 0) return 1.0f; q = ((td_ < 0.5f ? td_ : 1.0f - td_) - 0.06f) / 0.12f; return q <= 0 ? 0 : q >= 1.0f ? 1.0f : q * q * (3.0f - 2.0f * q); }
+static SW_HOT float secs_tide(float v) { return 20.0f * e2_(0.295f * v); }      /* 20 s to 20 min */
 static SW_HOT float gauss(float x) { return x > 4.0f || x < -4.0f ? 0.0f : ex_(-0.5f * x * x); }
 static SW_HOT float formant(float f, float c, float w) { const float x = (f - c) / w; return x > 3.0f || x < -3.0f ? 0.0f : ex_(-x * x); }
 /* harmonic h (0 is the string's own pitch, at f hertz) of sound k */
@@ -144,6 +155,7 @@ static SW_HOT void control(void)
     now_ += dt; if (now_ > 6000.0f) now_ = 0; shim_ += dt * 0.12f * e2_(0.22f * ge[G_SHR]); if (shim_ > 6000.0f) shim_ = 0;
     sway_ += dt / secs_long(20.0f - ge[G_SRATE]); if (sway_ >= 1.0f) sway_ -= 1.0f;
     for (int i = 0; i < STRINGS; i++) if (st.on[i] && !ru[i].live && !braking) string_on(i);      /* before the plucks: a new string is not plucked yet */
+    if (ge[G_TIDE] > 0) { td_ += dt / secs_tide(ge[G_TTIME]); if (td_ >= 1.0f) td_ -= 1.0f; } else td_ = 0;
     if (play_) { plucks(); if (st.g[G_AUTO]) wander(); }
     if (tm_left > 0 && (tm_left -= dt) <= 0) { for (int i = 0; i < STRINGS; i++) st.on[i] = 0; st.g[G_TIMER] = 0; play_ = 0; }
     if (braking) { brake_ -= dt / 2.2f; if (brake_ <= 0) { brake_ = 0; braking = 0; play_ = 0; for (int i = 0; i < STRINGS; i++) ru[i].live = 0; delay_purge(&dl); } } else if (brake_ < 1.0f) { brake_ += dt / 1.2f; if (brake_ > 1.0f) brake_ = 1.0f; }
@@ -152,7 +164,7 @@ static SW_HOT void control(void)
         const float sw = si_(6.2832f * (sway_ + k20(ge[G_SSPR]) * (float)i / 6.0f)), sd = k20(ge[G_SDEP]); const int dest = st.g[G_SDEST]; float to, k, lvl;
         /* its pitch: gliding there in as long as GLIDE says; pure is pure at the end, not nearly */
         lock_[i] += (0.0f - lock_[i]) * dt * 3.0f / (0.15f + secs_glide(ge[G_LOCK])); if (fm_fabsf(lock_[i]) < 0.012f) lock_[i] = 0;
-        const float pure = pure_hz(s), rd = 1.0f / (float)RAT[s[S_RATIO]].d; to = pure + (beat_set(i) + lock_[i] + (dest == 3 ? 3.0f * sd * sw * APART[i] : 0.0f)) * rd;
+        const float pure = pure_hz(s), rd = 1.0f / (float)RAT[s[S_RATIO]].d; to = pure + (beat_set(i) * ebb() + tide(i) + lock_[i] + (dest == 3 ? 3.0f * sd * sw * APART[i] : 0.0f)) * rd;
         if (r->f <= 0) r->f = to; k = secs_glide((float)s[S_GLIDE]); k = k <= 0 ? 1.0f : dt * 4.0f / k; if (k > 0.3f) k = 0.3f; r->f += (to - r->f) * k; if (fm_fabsf(to - r->f) < 0.004f) r->f = to; r->df = r->f - pure;
         { const float b = beat_now(i); r->still = fm_fabsf(b) < 0.02f; if (r->still) { r->turn += ((float)(int)(r->turn + 0.5f) - r->turn) * dt * 2.0f; } else r->turn += b * dt; if (r->turn > 64.0f) r->turn -= 64.0f; if (r->turn < 0) r->turn += 64.0f; }
         r->t += dt; r->lift -= r->lift * dt * 0.9f; if (r->lift < 1e-6f) r->lift = 0; if (s[S_TIME]) { r->mph += 6.2832f * dt / secs_long((float)s[S_TIME]); if (r->mph > 6.2832f) r->mph -= 6.2832f; }

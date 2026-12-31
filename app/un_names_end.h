@@ -300,10 +300,16 @@
 #pragma pop_macro("G_SSPR")
 #undef G_STR
 #pragma pop_macro("G_STR")
+#undef G_TAT
+#pragma pop_macro("G_TAT")
+#undef G_TIDE
+#pragma pop_macro("G_TIDE")
 #undef G_TIMER
 #pragma pop_macro("G_TIMER")
 #undef G_TONE
 #pragma pop_macro("G_TONE")
+#undef G_TTIME
+#pragma pop_macro("G_TTIME")
 #undef G_TUNING
 #pragma pop_macro("G_TUNING")
 #undef G_WARP
@@ -522,6 +528,8 @@
 #pragma pop_macro("P_SWAY")
 #undef P_TAPE
 #pragma pop_macro("P_TAPE")
+#undef P_TIDE
+#pragma pop_macro("P_TIDE")
 #undef P_USB
 #pragma pop_macro("P_USB")
 #undef P_VOICE
@@ -900,6 +908,8 @@
 #pragma pop_macro("e2_")
 #undef ease_
 #pragma pop_macro("ease_")
+#undef ebb
+#pragma pop_macro("ebb")
 #undef ein_
 #pragma pop_macro("ein_")
 #undef enc
@@ -1460,6 +1470,8 @@
 #pragma pop_macro("secs_long")
 #undef secs_strike
 #pragma pop_macro("secs_strike")
+#undef secs_tide
+#pragma pop_macro("secs_tide")
 #undef sel_
 #pragma pop_macro("sel_")
 #undef set_day
@@ -1574,6 +1586,10 @@
 #pragma pop_macro("tape_init")
 #undef tc
 #pragma pop_macro("tc")
+#undef td_
+#pragma pop_macro("td_")
+#undef td_was
+#pragma pop_macro("td_was")
 #undef temp_
 #pragma pop_macro("temp_")
 #undef text
@@ -1582,6 +1598,10 @@
 #pragma pop_macro("tick")
 #undef tick_
 #pragma pop_macro("tick_")
+#undef tide
+#pragma pop_macro("tide")
+#undef tide_pic
+#pragma pop_macro("tide_pic")
 #undef tm_left
 #pragma pop_macro("tm_left")
 #undef touched

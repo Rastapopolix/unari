@@ -38,6 +38,9 @@ static void value_text(char *o, int code, int v)              /* code: a setting
     case F_CENT: if (v > 50) cat(o, "+"); cati(o, v - 50); cat(o, "C"); break;
     case F_MIN: if (!v) cat(o, "OFF"); else if (v < 3) { cati(o, TIMER_[v]); cat(o, "M"); } else { cati(o, TIMER_[v] / 60); cat(o, "H"); } break;
     case F_HZ: { const int t = (int)(hz_motor(f) * 10.0f + 0.5f); cati(o, t / 10); cat(o, "."); cati(o, t % 10); cat(o, "HZ"); break; }
+    case F_STEP: cati(o, v + 1); break;
+    case F_NUM: cati(o, v); break;
+    case F_SPD: { const int pt = st.g[code == G_KSPD ? G_KPAT : G_KPAT + 8]; if (pt >= 5) { cat(o, "/"); cati(o, every_strike(f)); } else { const float s = secs_strike(pt, f); if (s < 0.95f) { const int t = (int)(s * 100.0f + 0.5f); cat(o, t < 10 ? ".0" : "."); cati(o, t); cat(o, "S"); } else secs(o, s); } break; }
     case F_CUT: { const int t = (int)hz_cut(f); if (v == p->max) cat(o, "OPEN"); else if (t < 1000) cati(o, t); else { cati(o, t / 1000); if (t < 10000) { cat(o, "."); cati(o, t % 1000 / 100); } cat(o, "K"); } break; }
     default:
         if ((code == 100 + S_GLIDE || code == G_MEEND || code == G_BREATH) && !v) cat(o, "OFF"); else if (code == 100 + S_TIME && !v) cat(o, "HOLD");
@@ -82,10 +85,12 @@ static void rosette(int i, int chosen, int lace)
 }
 static void figure(int alone)
 {
+    const u32 kn = shown_n;
     if (!sn_ok) { for (int i = 0; i < 1024; i++) sn_[i] = fm_sinf((float)i * 0.00613592f); sn_ok = 1; }
     if (!alone) for (int i = 0; i < STRINGS; i++) if (i != sel_ && (ru[i].live || st.on[i])) rosette(i, 0, 0);
     if (ru[sel_].live || st.on[sel_]) rosette(sel_, 1, alone);
     else for (int q = 0; q < 24; q++) ring_put(38, q, 24, 0, sel_ + 9);      /* no string there: a circle of dots */
+    for (u32 k = 0; k < 4 && k < kn; k++) { const u32 q = (kn - 1 - k) % SHOWN; const float a = (float)(tick_ - shown_[q].at) * (float)BLOCK / SR; if (a < 0.6f) { const float r = 16.0f + 60.0f * a; const int n = shown_[q].v > 0.6f ? 48 : 24; for (int j = 0; j < n; j++) ring_put(r, j, n, 0, a < 0.2f ? 7 : sel_ + 9); } }      /* a strike goes out through them */
     static const signed char PX[STRINGS] = {-54, -50, -21, 20, 49, 53}, PY[STRINGS] = {17, -24, -52, -52, -24, 17};
     for (int i = 0; i < STRINGS; i++) { const char c[2] = {(char)('A' + i), 0}; const int x = CX + PX[i] - 2, y = CY + PY[i] - 3; box(x - 1, y - 1, 7, 9, 0); if (i == sel_) tag(x, y, c, i + 1); else text(x, y, c, i + 1 + (alone || !st.on[i] ? 8 : 0)); }
 }

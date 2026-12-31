@@ -187,14 +187,15 @@ static SW_HOT void strings(int first, int step, float (*m)[BLOCK])
     }
 }
 static float dr_, fb_, mo_;
-static SW_HOT void grind(float *L, float *R)                         /* MOTOR's throb, then DRIVE with a loop round it. Strings in tune thicken; out of tune they growl at the beat */
+static SW_HOT void grind(float *L, float *R)                         /* MOTOR's throb, then DRIVE with a loop round it. Strings in tune thicken; out of tune they growl at the beat.
+ * The loop's gain is FDBK's alone (lo: DRIVE's is divided out). With DRIVE's in it, a little of both ran away into plain noise */
 {
     const float hz = hz_motor(ge[G_MRATE]); u32 d1 = 10729u, d2 = 8047u;
     for (int j = 0; j < BLOCK; j++) {
         float x = L[j], y = R[j], m, w; dr_ += (k20(ge[G_DRIVE]) - dr_) * 0.0008f; fb_ += (0.55f * k20(ge[G_GFB]) - fb_) * 0.0008f; mo_ += (0.8f * k20(ge[G_MOT]) - mo_) * 0.0008f;
         mot_ += hz * (1.0f + 0.15f * fm_fabsf(gl_lp[0])) / SR; if (mot_ >= 1.0f) mot_ -= 1.0f; m = mot_ < 0.18f ? mot_ * 5.5556f : 1.0f - (mot_ - 0.18f) * 1.2195f; m = 1.0f - mo_ * (1.0f - m * m); x *= m; y *= m;
         if (dr_ > 0.002f || fb_ > 0.002f) {
-            const float g = 1.0f + 26.0f * dr_ * dr_, o = 0.42f * dr_, wet = dr_ < 0.12f && fb_ < 0.06f ? 8.0f * (dr_ + 2.0f * fb_) : 1.0f, a = x + fb_ * (1.0f / GL_ONE) * (float)gl_[1][(gl_w - d1) & 16383u], b = y + fb_ * (1.0f / GL_ONE) * (float)gl_[0][(gl_w - d2) & 16383u]; float u = tanh_a(a * g * 2.2f + o), v = tanh_a(b * g * 2.2f + o);
+            const float g = 1.0f + 26.0f * dr_ * dr_, o = 0.42f * dr_, wet = dr_ < 0.12f && fb_ < 0.06f ? 8.0f * (dr_ + 2.0f * fb_) : 1.0f, dk = g < 4.0f ? (g - 1.0f) * 0.3333f : 1.0f, lo = fb_ * (1.0f + 3.0f * dk * fb_ * fb_) / g * (1.0f / GL_ONE), a = x + lo * (float)gl_[1][(gl_w - d1) & 16383u], b = y + lo * (float)gl_[0][(gl_w - d2) & 16383u]; float u = tanh_a(a * g * 2.2f + o), v = tanh_a(b * g * 2.2f + o);
             dc_[0] += 0.0012f * (u - dc_[0]); dc_[1] += 0.0012f * (v - dc_[1]); u -= dc_[0]; v -= dc_[1];
             gl_lp[0] += 0.17f * (u - gl_lp[0]); gl_lp[1] += 0.17f * (v - gl_lp[1]); gl_hp[0] += 0.012f * (gl_lp[0] - gl_hp[0]); gl_hp[1] += 0.012f * (gl_lp[1] - gl_hp[1]);
             gl_[0][gl_w & 16383u] = (i16)(GL_ONE * (gl_lp[0] - gl_hp[0])); gl_[1][gl_w & 16383u] = (i16)(GL_ONE * (gl_lp[1] - gl_hp[1])); gl_w++; w = wet > 1.0f ? 1.0f : wet;

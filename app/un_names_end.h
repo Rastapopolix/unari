@@ -374,6 +374,12 @@
 #pragma pop_macro("REEL_DSP_H")
 #undef REEL_SPACE_H
 #pragma pop_macro("REEL_SPACE_H")
+#undef RGROUPS
+#pragma pop_macro("RGROUPS")
+#undef RG_
+#pragma pop_macro("RG_")
+#undef RG_AT
+#pragma pop_macro("RG_AT")
 #undef RV_AP
 #pragma pop_macro("RV_AP")
 #undef RV_APMAX
@@ -542,6 +548,8 @@
 #pragma pop_macro("W")
 #undef WATER_
 #pragma pop_macro("WATER_")
+#undef X_GROUP
+#pragma pop_macro("X_GROUP")
 #undef X_KIND
 #pragma pop_macro("X_KIND")
 #undef X_LEVEL
@@ -790,6 +798,8 @@
 #pragma pop_macro("has_old")
 #undef head
 #pragma pop_macro("head")
+#undef head_line
+#pragma pop_macro("head_line")
 #undef help_for
 #pragma pop_macro("help_for")
 #undef hit_
@@ -1046,6 +1056,8 @@
 #pragma pop_macro("reverb_init")
 #undef reverb_ready
 #pragma pop_macro("reverb_ready")
+#undef rgroup
+#pragma pop_macro("rgroup")
 #undef right
 #pragma pop_macro("right")
 #undef rin_
@@ -1066,6 +1078,8 @@
 #pragma pop_macro("rosette")
 #undef ru
 #pragma pop_macro("ru")
+#undef ruler
+#pragma pop_macro("ruler")
 #undef run_t
 #pragma pop_macro("run_t")
 #undef rv
@@ -1088,6 +1102,8 @@
 #pragma pop_macro("save_size")
 #undef say
 #pragma pop_macro("say")
+#undef scales
+#pragma pop_macro("scales")
 #undef secs
 #pragma pop_macro("secs")
 #undef secs_breath

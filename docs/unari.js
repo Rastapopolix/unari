@@ -16,7 +16,7 @@ const DO = {
   lock: { set: (x) => { apart(x); x.show(P.DRONE); string(x, 2); x.panel(3); }, every: 5, turn: (x, n) => { if (n % 2) key(x, LOCK); else { x.show(P.STRING); x.enc(4, -3); x.show(P.DRONE); x.panel(1.3); } } },
   lace: { set: (x) => { tap(x, PLAY); x.show(P.DRONE); x.panel(3); }, every: 2.4, turn: (x) => x.enc(1, 1) },
   kinds: { set: (x) => { tap(x, PLAY); x.panel(3); }, every: 3.2, turn: (x, n) => { if (n % 5) held(x, 0, 1); else for (let i = 0; i < 4; i++) held(x, 0, -1); } },
-  scale: { set: (x) => { x.show(P.SCALE); x.enc(3, 7); x.panel(3); }, every: 2.4, turn: (x) => x.enc(3, 1) },
+  scale: { set: (x) => { x.show(P.SCALE); x.enc(4, 7); x.panel(3); }, every: 2.4, turn: (x) => x.enc(4, 1) },
   voice: { set: (x) => { for (let i = 0; i < 3; i++) held(x, 0, 1); tap(x, PLAY); x.show(P.HARM); x.panel(3); } },
 };
 function live(c) {

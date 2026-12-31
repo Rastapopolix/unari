@@ -540,6 +540,15 @@
 #undef REEL_DSP_H
 #pragma push_macro("REEL_SPACE_H")
 #undef REEL_SPACE_H
+#pragma push_macro("RGROUPS")
+#undef RGROUPS
+#define RGROUPS un_RGROUPS
+#pragma push_macro("RG_")
+#undef RG_
+#define RG_ un_RG_
+#pragma push_macro("RG_AT")
+#undef RG_AT
+#define RG_AT un_RG_AT
 #pragma push_macro("RV_AP")
 #undef RV_AP
 #pragma push_macro("RV_APMAX")
@@ -771,6 +780,9 @@
 #pragma push_macro("WATER_")
 #undef WATER_
 #define WATER_ un_WATER_
+#pragma push_macro("X_GROUP")
+#undef X_GROUP
+#define X_GROUP un_X_GROUP
 #pragma push_macro("X_KIND")
 #undef X_KIND
 #define X_KIND un_X_KIND
@@ -1143,6 +1155,9 @@
 #pragma push_macro("head")
 #undef head
 #define head un_head
+#pragma push_macro("head_line")
+#undef head_line
+#define head_line un_head_line
 #pragma push_macro("help_for")
 #undef help_for
 #define help_for un_help_for
@@ -1526,6 +1541,9 @@
 #pragma push_macro("reverb_ready")
 #undef reverb_ready
 #define reverb_ready un_reverb_ready
+#pragma push_macro("rgroup")
+#undef rgroup
+#define rgroup un_rgroup
 #pragma push_macro("right")
 #undef right
 #define right un_right
@@ -1556,6 +1574,9 @@
 #pragma push_macro("ru")
 #undef ru
 #define ru un_ru
+#pragma push_macro("ruler")
+#undef ruler
+#define ruler un_ruler
 #pragma push_macro("run_t")
 #undef run_t
 #define run_t un_run_t
@@ -1589,6 +1610,9 @@
 #pragma push_macro("say")
 #undef say
 #define say un_say
+#pragma push_macro("scales")
+#undef scales
+#define scales un_scales
 #pragma push_macro("secs")
 #undef secs
 #define secs un_secs

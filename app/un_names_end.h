@@ -332,6 +332,12 @@
 #pragma pop_macro("G_SSPR")
 #undef G_STR
 #pragma pop_macro("G_STR")
+#undef G_SWD
+#pragma pop_macro("G_SWD")
+#undef G_SWR
+#pragma pop_macro("G_SWR")
+#undef G_SWS
+#pragma pop_macro("G_SWS")
 #undef G_TAT
 #pragma pop_macro("G_TAT")
 #undef G_TIDE
@@ -536,6 +542,8 @@
 #pragma pop_macro("P_DRONE")
 #undef P_ECHO
 #pragma pop_macro("P_ECHO")
+#undef P_FILT2
+#pragma pop_macro("P_FILT2")
 #undef P_FILTER
 #pragma pop_macro("P_FILTER")
 #undef P_GRIND
@@ -1048,6 +1056,8 @@
 #pragma pop_macro("filt")
 #undef filt_on
 #pragma pop_macro("filt_on")
+#undef filter2_pic
+#pragma pop_macro("filter2_pic")
 #undef filter_pic
 #pragma pop_macro("filter_pic")
 #undef fl_a
@@ -1060,6 +1070,8 @@
 #pragma pop_macro("fl_now")
 #undef fl_ph
 #pragma pop_macro("fl_ph")
+#undef fl_rate
+#pragma pop_macro("fl_rate")
 #undef fl_res
 #pragma pop_macro("fl_res")
 #undef fl_w
@@ -1596,6 +1608,8 @@
 #pragma pop_macro("rn2")
 #undef rn3
 #pragma pop_macro("rn3")
+#undef rn4
+#pragma pop_macro("rn4")
 #undef rnd01
 #pragma pop_macro("rnd01")
 #undef rng_f
@@ -1652,6 +1666,8 @@
 #pragma pop_macro("secs_hush")
 #undef secs_lfo
 #pragma pop_macro("secs_lfo")
+#undef secs_lfo2
+#pragma pop_macro("secs_lfo2")
 #undef secs_long
 #pragma pop_macro("secs_long")
 #undef secs_stay
@@ -1744,6 +1760,18 @@
 #pragma pop_macro("struck")
 #undef struck_
 #pragma pop_macro("struck_")
+#undef sw_a
+#pragma pop_macro("sw_a")
+#undef sw_b
+#pragma pop_macro("sw_b")
+#undef sw_dep
+#pragma pop_macro("sw_dep")
+#undef sw_half
+#pragma pop_macro("sw_half")
+#undef sw_ph
+#pragma pop_macro("sw_ph")
+#undef sw_x
+#pragma pop_macro("sw_x")
 #undef sway_
 #pragma pop_macro("sway_")
 #undef t_

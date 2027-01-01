@@ -44,6 +44,7 @@ static SW_HOT float secs_echo(float v) { return 0.06f * e2_(0.22f * v); }       
 static SW_HOT float hz_motor(float v) { return 0.12f * e2_(0.32f * v); }         /* 0.12 to 10 Hz */
 static SW_HOT float hz_cut(float v) { return 60.0f * e2_(v * (1.0f / 6.0f)); }         /* FILTER's: 60 Hz to 15 kHz, a whole tone a step */
 static SW_HOT float secs_lfo(float v) { return 60.0f * e2_(-0.46f * v); }          /* its LFO: a minute to a tenth of a second */
+static SW_HOT float secs_lfo2(float v) { return 300.0f * e2_(-0.31f * v); }        /* the slow LFO on its speed: five minutes to four seconds */
 static const u8 TIMER_[6] = {0, 15, 30, 60, 120, 180};
 static SW_HOT float sa_hz(void) { return 440.0f * e2_(((float)(st.g[G_SA] + 36 - 69) + 0.01f * (float)(st.g[G_FINE] - 50) + 0.5f * (ge[G_PITCH] - 24.0f)) / 12.0f); }
 static SW_HOT float pure_hz(const i16 *s) { const rat_t *r = &RAT[s[S_RATIO]]; static const float O[5] = {0.25f, 0.5f, 1, 2, 4}; return sa_hz() * O[s[S_OCT]] * (float)r->n / (float)r->d; }
@@ -255,11 +256,19 @@ static SW_HOT void grind(float *L, float *R)                         /* MOTOR's 
  * those rings on as it closes. The strings' own sends go through it too (ch 2 to 4), unless the drive has taken them over. CUTOFF is the top of the LFO's sweep: DEPTH goes
  * down from there, six octaves at most. OPEN with no DEPTH, it is out of the way and costs nothing */
 static float fl_cut = 48.0f, fl_res, fl_dep, fl_ph, fl_w, fl_a[7], fl_z[5][4], fl_now = 48.0f;      /* fl_now: where it is, in CUTOFF's steps, for the screen */
+/* FILTER 2: a slow LFO on the speed of FILTER's LFO, up to eight times slower and eight times faster. WANDER: on its way from one place to another, twice in RATE's time, and
+ * never the same way again. fl_rate: how many times its own speed FILTER's LFO goes now */
+static float sw_ph, sw_x, sw_a, sw_b = 0.5f, sw_dep, fl_rate = 1.0f; static u8 sw_half; static Rng rn4 = {41u};
 static int filt_on(void) { return ge[G_CUT] < 47.5f || ge[G_LDEP] > 0; }
 static SW_HOT void filt(float (*m)[BLOCK], int chs)
 {
     const float dt = (float)BLOCK / SR; float t[7], d[7]; const int on = filt_on();
-    fl_ph += dt / secs_lfo(ge[G_LRATE]); if (fl_ph >= 1.0f) fl_ph -= 1.0f;
+    sw_dep += (k20(ge[G_SWD]) - sw_dep) * 0.01f; if (sw_dep < 1e-5f) sw_dep = 0; fl_rate = 1.0f;
+    if (sw_dep > 0) {
+        sw_ph += dt / secs_lfo2(ge[G_SWR]); if (sw_ph >= 1.0f) sw_ph -= 1.0f;
+        const int half = sw_ph >= 0.5f; if (half != sw_half) { sw_half = (u8)half; sw_a = sw_b; sw_b = rng_f(&rn4); }
+        const float u = 2.0f * sw_ph - (float)half, to = st.g[G_SWS] ? sw_a + (sw_b - sw_a) * u * u * (3.0f - 2.0f * u) : si_(TWO_PI * sw_ph); sw_x += (to - sw_x) * 0.01f; fl_rate = e2_(3.0f * sw_dep * sw_x); }
+    { float q = dt * fl_rate / secs_lfo(ge[G_LRATE]); if (q > 12.0f * dt && fl_rate > 1.0f) q = 12.0f * dt; fl_ph += q; if (fl_ph >= 1.0f) fl_ph -= 1.0f; }      /* (past 12 a second it would be a note) */
     if (!on && fl_w <= 0) { fl_cut = 48.0f; fl_dep = 0; fl_now = 48.0f; fl_res = k20(ge[G_RES]); return; }
     const int fresh = fl_w <= 0; const float w0 = fl_w; fl_w += on ? 0.04f : -0.04f; if (fl_w > 1.0f) fl_w = 1.0f; if (fl_w < 0) fl_w = 0;      /* 18 ms in or out */
     fl_cut += (ge[G_CUT] - fl_cut) * 0.03f; fl_res += (k20(ge[G_RES]) - fl_res) * 0.03f; fl_dep += (k20(ge[G_LDEP]) - fl_dep) * 0.03f;

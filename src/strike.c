@@ -120,5 +120,5 @@ static SW_HOT void struck(float (*m)[BLOCK], float *eL, float *eR)
     duck_ = to;
     if (some) for (int j = 0; j < BLOCK; j++) { m[0][j] += s[0][j]; m[1][j] += s[1][j]; }
 }
-/* for the tests: what strikes when (0 how many so far, 1 the last one's lane, 2 how hard, 3 how much string i's harmonics answer) */
-EXPORT(struck_) float struck_(int w, int i) { const u32 k = (shown_n + SHOWN - 1) % SHOWN; float s = 0; if (w == 3) for (int h = 0; h < HARM; h++) s += rg_[i][h]; return w == 0 ? (float)shown_n : w == 1 ? shown_[k].lane : w == 2 ? shown_[k].v : s; }
+/* for the tests: what strikes when (0 how many so far, 1 the last one's lane, 2 how hard, 3 how much string i's harmonics answer, 4 where FILTER's LFO is) */
+EXPORT(struck_) float struck_(int w, int i) { const u32 k = (shown_n + SHOWN - 1) % SHOWN; float s = 0; if (w == 3) for (int h = 0; h < HARM; h++) s += rg_[i][h]; return w == 0 ? (float)shown_n : w == 1 ? shown_[k].lane : w == 2 ? shown_[k].v : w == 4 ? fl_ph : s; }

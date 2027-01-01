@@ -4,7 +4,7 @@ enum { STRINGS = 6, HARM = 32 };
 enum { G_BEATS, G_TONE, G_ECHO, G_REVERB, G_STR, G_AIR, G_KEYS, G_SRATE, G_SDEP, G_SDEST, G_SSPR, G_SHR, G_SHD, G_ETIME, G_EFB, G_ETONE, G_EWOB, G_RDEC, G_RSIZE, G_RDAMP, G_CHO,
        G_WARP, G_JIT, G_HISS, G_SAT, G_DRIVE, G_GFB, G_MOT, G_MRATE, G_CYC, G_ORD, G_LOOSE, G_FORCE, G_AUTO, G_EVERY, G_RANGE, G_TIMER, G_KMODE, G_LIMIT, G_SA, G_FINE, G_TUNING,
        G_NAMES, G_FLOOR, G_LOCK, G_PITCH, G_RAGA, G_LEAD, G_MEEND, G_BREATH, G_CUT, G_RES, G_LRATE, G_LDEP,
-       G_KPAT, G_KSND, G_KSPD, G_KLEV, G_KSTP, G_KHIT, G_KLOO, G_KTONE, G_KB, G_ANS = G_KB + 8, G_KECHO, G_KREV, G_KWID, /* (strike A's eight, then B's) */ G_TIDE, G_TTIME, G_TAT, G_JRNY, G_JTIME, G_JREST, G_JORD, G_ALAP, G_APACE, G_ARNGE, G_AREST,
+       G_KPAT, G_KSND, G_KSPD, G_KLEV, G_KSTP, G_KHIT, G_KLOO, G_KTONE, G_KB, G_ANS = G_KB + 8, G_KECHO, G_KREV, G_KWID, /* (strike A's eight, then B's) */ G_TIDE, G_TTIME, G_TAT, G_JRNY, G_JTIME, G_JREST, G_JORD, G_ALAP, G_APACE, G_ARNGE, G_AREST, G_SWR, G_SWD, G_SWS,
        G_N, G_N1 = G_RAGA, G_N2 = G_BREATH, G_N3 = G_CUT, G_N4 = G_KPAT };      /* G_N1 to G_N4: how many the browser versions that did not say had */
 enum { S_RATIO, S_BEAT, S_OCT, S_LEVEL, S_PAN, S_ECHO, S_REV, S_GLIDE, S_SOUND, S_TONE, S_ATT, S_REL, S_LOW, S_HIGH, S_ODD, S_STR, S_BUZZ, S_HGT, S_FALL, S_AIR, S_TO, S_AMT, S_TIME, S_N };
 enum { TANPURA, REED, BOW, VOICE, SINE, BOWL, METAL, SITAR, SAROD, VEENA, SANTOOR, SARANGI, BANSURI, SHEHNAI, CHANT, SHOMYO, HORN, SHO, SOUNDS };
@@ -38,7 +38,8 @@ static const par_t GP[G_N] = {
     [G_ANS] = {"ANSWER", "ANSW", 20, 8, F_OFF, 0}, [G_KECHO] = {"STRIKE ECHO", "ECHO", 20, 5, F_PCT, 0}, [G_KREV] = {"STRIKE REVERB", "RVRB", 20, 9, F_PCT, 0}, [G_KWID] = {"STRIKE WIDTH", "WIDE", 20, 8, F_PCT, 0},
     [G_TIDE] = {"TIDE", "TIDE", 20, 0, F_OFF, 0}, [G_TTIME] = {"TIDE TIME", "TIME", 20, 10, F_SEC, 0}, [G_TAT] = {"AT REST", "REST", 3, 0, F_WORD, W("OFF", "PLUCK", "A", "B")},
     [G_JRNY] = {"JOURNEY", "GO", 2, 0, F_WORD, W("OFF", "SLOTS", "KIND")}, [G_JTIME] = {"JOURNEY TIME", "TIME", 20, 10, F_SEC, 0}, [G_JREST] = {"JOURNEY REST", "REST", 20, 6, F_SEC, 0}, [G_JORD] = {"JOURNEY ORDER", "ORDR", 2, 0, F_WORD, W("ROUND", "BACK", "RAND")},
-    [G_ALAP] = {"ALAP", "ALAP", 3, 0, F_WORD, W("OFF", "LOW", "MID", "HIGH")}, [G_APACE] = {"ALAP PACE", "PACE", 20, 8, F_PCT, 0}, [G_ARNGE] = {"ALAP RANGE", "RNGE", 20, 10, F_PCT, 0}, [G_AREST] = {"ALAP REST", "REST", 20, 10, F_SEC, 0}};
+    [G_ALAP] = {"ALAP", "ALAP", 3, 0, F_WORD, W("OFF", "LOW", "MID", "HIGH")}, [G_APACE] = {"ALAP PACE", "PACE", 20, 8, F_PCT, 0}, [G_ARNGE] = {"ALAP RANGE", "RNGE", 20, 10, F_PCT, 0}, [G_AREST] = {"ALAP REST", "REST", 20, 10, F_SEC, 0},
+    [G_SWR] = {"LFO 2 RATE", "RATE", 20, 8, F_SEC, 0}, [G_SWD] = {"LFO 2 DEPTH", "DPTH", 20, 0, F_OFF, 0}, [G_SWS] = {"LFO 2 SHAPE", "SHAP", 1, 0, F_WORD, W("SINE", "WANDER")}};
 static const par_t SP[S_N] = {
     [S_RATIO] = {"RATIO", "RATO", 18, 0, F_RATIO, 0}, [S_BEAT] = {"BEAT", "BEAT", 160, 80, F_BEAT, 0}, [S_OCT] = {"OCTAVE", "OCT", 4, 2, F_OCT, 0}, [S_LEVEL] = {"STRING LEVEL", "LEVL", 20, 15, F_PCT, 0},
     [S_PAN] = {"PAN", "PAN", 20, 10, F_MID, 0}, [S_ECHO] = {"ECHO SEND", "ECHO", 20, 10, F_PCT, 0}, [S_REV] = {"REVERB SEND", "RVRB", 20, 10, F_PCT, 0}, [S_GLIDE] = {"GLIDE", "GLID", 20, 6, F_SEC, 0},

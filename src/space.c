@@ -171,7 +171,8 @@ SW_HOT void tape_block(Tape *t, float *L, float *R, int n)
     if (t->p.tick != t->tick_seen) { t->tick_seen = t->p.tick; t->tk = 1.0f; }   /* the needle over a place */
     static float sfy[2][BLOCK] SW_POOL;                      /* (the hiss this block, a channel each: written before read) */
     int sfb = hg > 0.0f && n == BLOCK;
-    if (sfb) { sf_block(t, 0, hg, sfy[0], n); sf_block(t, 1, hg, sfy[1], n); }
+    if (sfb) { sf_block(t, 0, hg, sfy[0], n); sf_block(t, 1, hg, sfy[1], n);
+        static float was[2]; for (int ch = 0; ch < 2; ch++) for (int s = 0; s < n; s++) { const float y = sfy[ch][s]; sfy[ch][s] = y - 0.92f * was[ch]; was[ch] = y; } }      /* (Unari's: its lows taken out. Under a drone they are not heard) */
     for (int s = 0; s < n; s++) {
         t->b[0][t->w] = L[s]; t->b[1][t->w] = R[s];
         float off = base + wd * phasor_tick(&t->wow) + fd * phasor_tick(&t->flut);

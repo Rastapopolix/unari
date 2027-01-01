@@ -281,7 +281,7 @@ static SW_HOT void block(float *L, float *R)
 {
     dl.p.time = secs_echo(ge[G_ETIME]); dl.p.fb = 0.048f * ge[G_EFB]; dl.p.cutoff = 400.0f * e2_(0.22f * ge[G_ETONE]); dl.p.wobble = k20(ge[G_EWOB]); dl.p.run = brake_ < 0.02f ? 0.02f : brake_;
     rv.p.decay = 0.8f * e2_(0.22f * ge[G_RDEC]); rv.p.size = k20(ge[G_RSIZE]); rv.p.damp = 10000.0f * e2_(-0.2f * ge[G_RDAMP]); ch.p.mix = k20(ge[G_CHO]);
-    tp.p.wow = k20(ge[G_WARP]); tp.p.flutter = k20(ge[G_JIT]); tp.p.hiss = k20(ge[G_HISS]); tp.p.drive = k20(ge[G_SAT]);
+    tp.p.wow = k20(ge[G_WARP]); tp.p.flutter = k20(ge[G_JIT]); { const float h = k20(ge[G_HISS]); tp.p.hiss = 40.0f * h * h; } tp.p.drive = k20(ge[G_SAT]);
     control(); strikes(); reverb_ready(&rv);
     { const int on = UN_SUBMIT(side); strings(0, 2, mix_);
         if (!on) { side(0); cores_ = 1; }

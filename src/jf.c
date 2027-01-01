@@ -6,18 +6,20 @@
  * - ii carries 1/1638.3 V, 0.73 cents, and crow cuts the rest off: a voice is sent a whole step and a little past it (volts_).
  * - pitch() moves a voice and does not strike it: LOCK, GLIDE and BEAT. Each voice has its turn eight times a second, and is sent only when its step has changed.
  * - A voice is let go at its own pitch, level 0. mode(0) only for OFF and HOST off: JF rings all six voices each time it goes into mode(1).
- * - crow drops ii calls past 16 waiting: twelve at once, then one every 5 ms. */
+ * - After mode(1) JF is left alone for 0.3 s: it rings its voices, and crow gives a message up after two tries. Then one call every 3 ms, never a handful at once.
+ * - LEVEL reaches a voice that is held by striking it again at the new level, on its turn.
+ * - PLUCK: PLAY plucks only the strings whose sound is a plucked one. The others are struck on JF alone, one after another, once in the pattern's CYCLE. */
 #ifndef UN_PUBLISH
 #define UN_PUBLISH() __asm__ volatile("" ::: "memory")
 #endif
-enum { CROWQ = 512, II_MOST = 12, II_EVERY = 7, TURN_EVERY = 28 };      /* the last two in blocks: 5 and 20 ms */
+enum { CROWQ = 512, II_EVERY = 4, TURN_EVERY = 28, JF_WAKES = 414 };      /* the last three in blocks: 3 ms, 20 ms, 0.3 s */
 #define II_STEP 1638.3f
 /* gear.c sets them. hold: a voice sounds as long as its string does; else it is struck when the string is plucked */
 static struct { u8 on, level, hold; signed char oct; } jf_ = {0, 16, 0, 0};
 static u8 host_on_, crow_here;                                /* USB HOST, as it was asked for; and a crow is there (the app says) */
 static char cq_[CROWQ] SW_POOL; static volatile u32 cq_w, cq_r, cq_from;      /* cq_from: what was written before it is for a crow that has gone */
-static struct { i16 step; u8 snd; } jv_[STRINGS];             /* each voice, as JF was last told */
-static u8 crow_up_, jf_mode_, ii_left_ = II_MOST, ii_t_, turn_t_, turn_i_;
+static struct { i16 step, lev; u8 snd; } jv_[STRINGS];             /* each voice, as JF was last told */
+static u8 crow_up_, jf_mode_, jf_held_, ii_t_, turn_t_, turn_i_, rest_i_; static int jf_wait_; static float rest_at_;      /* ii_t_: blocks until the next call may go */
 
 static u32 cq_tail(void) { const u32 r = cq_r, f = cq_from; return (int)(f - r) > 0 ? f : r; }
 static int crow_wants_(void) { return cq_tail() != cq_w; }
@@ -55,38 +57,51 @@ static void volts_(char *o, int step) { const float v = ((float)step + (step < 0
 static int ii_send(int i, int step, int level)                /* level: hundredths of a volt; under 0: only move it */
 {
     char b[64]; b[0] = 0;
-    if (!ii_left_) return 0;
+    if (ii_t_) return 0;
     cat(b, level < 0 ? "ii.jf.pitch(" : "ii.jf.play_voice("); cati(b, i + 1); cat(b, ","); volts_(b, step);
     if (level >= 0) { cat(b, ","); decimals(b, level, 100); }
     cat(b, ")");
     if (!crow_line(b)) return 0;
-    ii_left_--; jv_[i].step = (i16)step;
+    ii_t_ = II_EVERY; jv_[i].step = (i16)step; if (level >= 0) jv_[i].lev = (i16)level;
     return 1;
 }
 static int sounds_(int i) { const run_t *r = &ru[i]; return st.on[i] && st.s[i][S_LEVEL] && r->live && r->f > 0 && (!r->temp || r->held) && !(mute_ & 1) && !((mute_ & 2) && st.twin[i]); }      /* is string i there to be heard? */
 static int jf_wants(int i) { return jf_.on && host_on_ && jf_.level && sounds_(i); }      /* should voice i + 1 be sounding? */
+static int level_(int i, float v) { return (int)(500.0f * k20((float)jf_.level) * k20((float)st.s[i][S_LEVEL]) * v + 0.5f); }
+static void rest_(void)                                       /* PLUCK: the strings PLAY doesn't pluck */
+{
+    int l[STRINGS], n = 0; if (!play_ || jf_.hold) { rest_at_ = 0; return; }
+    if ((rest_at_ -= (float)BLOCK / SR) > 0) return;
+    for (int i = 0; i < STRINGS; i++) if (jf_wants(i) && !ru[i].temp && !plucky(st.s[i][S_SOUND])) l[n++] = i;
+    if (!n) { rest_at_ = 0.2f; return; }
+    if (rest_i_ >= n) rest_i_ = 0; hit_[l[rest_i_++]] = 0.35f + 0.55f * k20(ge[G_FORCE]); rest_at_ = secs_cycle(ge[G_CYC]) / (float)n;
+}
 static void jf_tick(void)                                     /* every block, once the strings have moved */
 {
     int i, any = 0;
     if (!crow_here) { cq_from = cq_w; crow_up_ = jf_mode_ = 0; for (i = 0; i < STRINGS; i++) { jv_[i].snd = 0; hit_[i] = 0; } return; }
-    if (++ii_t_ >= II_EVERY) { ii_t_ = 0; if (ii_left_ < II_MOST) ii_left_++; }
+    if (ii_t_) ii_t_--;
     if (jf_.on && host_on_ && !jf_mode_) {
         if (!crow_up_ && !(crow_up_ = (u8)crow_line("crow.reset()"))) return;
         if (!crow_line("ii.pullup(true) ii.jf.mode(1)")) return;
-        jf_mode_ = 1; if (ii_left_) ii_left_--;
+        jf_mode_ = 1; jf_held_ = jf_.hold; jf_wait_ = JF_WAKES;
     }
+    if (jf_wait_) { jf_wait_--; for (i = 0; i < STRINGS; i++) hit_[i] = 0; return; }
+    rest_();
+    if (jf_held_ != jf_.hold) { for (i = 0; i < STRINGS; i++) { if (jv_[i].snd && ii_send(i, jv_[i].step, 0)) jv_[i].snd = 0; any |= jv_[i].snd; } if (any) return; jf_held_ = jf_.hold; }      /* MODE turned: all let go first */
     for (i = 0; i < STRINGS; i++) {
         const float h = hit_[i]; int go;
         if (!jf_wants(i)) { hit_[i] = 0; if (jv_[i].snd && ii_send(i, jv_[i].step, 0)) jv_[i].snd = 0; any |= jv_[i].snd; continue; }
         go = jf_.hold ? !jv_[i].snd || (ru[i].temp && h > 0) : h > 0;      /* (HOLD: a key struck again strikes it again, PLAY's plucks don't) */
         if (!go) hit_[i] = 0;
-        else if (ii_send(i, step_of(i), (int)(500.0f * k20((float)jf_.level) * k20((float)st.s[i][S_LEVEL]) * (jf_.hold ? 1.0f : h) + 0.5f))) { jv_[i].snd = 1; hit_[i] = 0; }
+        else if (ii_send(i, step_of(i), level_(i, jf_.hold ? 1.0f : h))) { jv_[i].snd = 1; hit_[i] = 0; }
         any |= jv_[i].snd;
     }
     if (!(jf_.on && host_on_) && jf_mode_ && !any && crow_line("ii.jf.mode(0)")) jf_mode_ = 0;
-    if (++turn_t_ >= TURN_EVERY) {
+    if (turn_t_ < TURN_EVERY) turn_t_++;
+    else if (!ii_t_) {
         turn_t_ = 0; i = turn_i_; turn_i_ = (u8)((i + 1) % STRINGS);
-        if (jv_[i].snd && jf_wants(i)) { const int s = step_of(i); if (s != jv_[i].step) (void)ii_send(i, s, -1); }
+        if (jv_[i].snd && jf_wants(i)) { const int s = step_of(i), v = level_(i, 1.0f); if (jf_.hold && v != jv_[i].lev) (void)ii_send(i, s, v); else if (s != jv_[i].step) (void)ii_send(i, s, -1); }
     }
 }
 /* for the tests */

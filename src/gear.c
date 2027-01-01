@@ -191,7 +191,7 @@ static void six(int y, int k)                                 /* the strings in 
 static void gear_page(int k)                                  /* 0 JF, 1 CROW, 2 MIDI, 3 USB, 9 CROW IN, 10 MIDI 2 */
 {
     const int c = sel_ + 1; char o[24]; o[0] = 0;
-    if (k == 0) { six(58, 0); cent(82, gr_[GE_JF] ? jf_.hold ? "SWITCH: SUSTAIN" : "SWITCH: TRANSIENT" : "JF IS OFF", c); (void)crow_word(96, c); }
+    if (k == 0) { six(58, 0); cent(82, gr_[GE_JF] ? jf_.hold ? "SWITCH: SUSTAIN" : play_ ? "SWITCH: TRANSIENT" : "TRANSIENT. THEN PLAY" : "JF IS OFF", c); (void)crow_word(96, c); }
     if (k == 1) { for (int j = 0; j < OUTS; j++) { const int x = 15 + 30 * j, to = gr_[GE_C1 + j], i = (to - 1) % STRINGS, live = cr_[j].told == to && to; box(x - 5, 88, 11, 1, c + 8); if (!to) continue;
             if (to > 2 * STRINGS) { if (live && ru[i].t < 0.15f && sounds_(i)) box(x - 5, 58, 11, 30, i + 1); else for (int y = 58; y < 88; y += 29) box(x - 5, y, 11, 1, i + 9); }
             else { const int v = to > STRINGS ? cr_volts(1, i) * 3 / 5000 : ru[i].f > 0 ? 15 + cr_volts(0, i) * 4 / 10000 : 0; box(x - 5, 88 - lim(v, 1, 32), 11, lim(v, 1, 32), i + 1 + (live ? 0 : 8)); } }

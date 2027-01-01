@@ -374,8 +374,6 @@
 #pragma pop_macro("H_WHITE")
 #undef II_EVERY
 #pragma pop_macro("II_EVERY")
-#undef II_MOST
-#pragma pop_macro("II_MOST")
 #undef II_STEP
 #pragma pop_macro("II_STEP")
 #undef INDIAN
@@ -396,6 +394,8 @@
 #pragma pop_macro("I_PLUCK")
 #undef I_TONE
 #pragma pop_macro("I_TONE")
+#undef JF_WAKES
+#pragma pop_macro("JF_WAKES")
 #undef KEISU
 #pragma pop_macro("KEISU")
 #undef KEYS_
@@ -1182,8 +1182,6 @@
 #pragma pop_macro("i16")
 #undef iabs
 #pragma pop_macro("iabs")
-#undef ii_left_
-#pragma pop_macro("ii_left_")
 #undef ii_send
 #pragma pop_macro("ii_send")
 #undef ii_t_
@@ -1202,12 +1200,16 @@
 #pragma pop_macro("jf0_")
 #undef jf_
 #pragma pop_macro("jf_")
+#undef jf_held_
+#pragma pop_macro("jf_held_")
 #undef jf_mode_
 #pragma pop_macro("jf_mode_")
 #undef jf_set
 #pragma pop_macro("jf_set")
 #undef jf_tick
 #pragma pop_macro("jf_tick")
+#undef jf_wait_
+#pragma pop_macro("jf_wait_")
 #undef jf_wants
 #pragma pop_macro("jf_wants")
 #undef jfrom_
@@ -1342,6 +1344,8 @@
 #pragma pop_macro("leaf_")
 #undef lerpf
 #pragma pop_macro("lerpf")
+#undef level_
+#pragma pop_macro("level_")
 #undef level_seen
 #pragma pop_macro("level_seen")
 #undef lights
@@ -1546,6 +1550,12 @@
 #pragma pop_macro("rd")
 #undef rec_
 #pragma pop_macro("rec_")
+#undef rest_
+#pragma pop_macro("rest_")
+#undef rest_at_
+#pragma pop_macro("rest_at_")
+#undef rest_i_
+#pragma pop_macro("rest_i_")
 #undef reverb_block
 #pragma pop_macro("reverb_block")
 #undef reverb_config

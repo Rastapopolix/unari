@@ -552,9 +552,6 @@
 #pragma push_macro("II_EVERY")
 #undef II_EVERY
 #define II_EVERY un_II_EVERY
-#pragma push_macro("II_MOST")
-#undef II_MOST
-#define II_MOST un_II_MOST
 #pragma push_macro("II_STEP")
 #undef II_STEP
 #pragma push_macro("INDIAN")
@@ -584,6 +581,9 @@
 #pragma push_macro("I_TONE")
 #undef I_TONE
 #define I_TONE un_I_TONE
+#pragma push_macro("JF_WAKES")
+#undef JF_WAKES
+#define JF_WAKES un_JF_WAKES
 #pragma push_macro("KEISU")
 #undef KEISU
 #define KEISU un_KEISU
@@ -1725,9 +1725,6 @@
 #pragma push_macro("iabs")
 #undef iabs
 #define iabs un_iabs
-#pragma push_macro("ii_left_")
-#undef ii_left_
-#define ii_left_ un_ii_left_
 #pragma push_macro("ii_send")
 #undef ii_send
 #define ii_send un_ii_send
@@ -1754,6 +1751,9 @@
 #pragma push_macro("jf_")
 #undef jf_
 #define jf_ un_jf_
+#pragma push_macro("jf_held_")
+#undef jf_held_
+#define jf_held_ un_jf_held_
 #pragma push_macro("jf_mode_")
 #undef jf_mode_
 #define jf_mode_ un_jf_mode_
@@ -1763,6 +1763,9 @@
 #pragma push_macro("jf_tick")
 #undef jf_tick
 #define jf_tick un_jf_tick
+#pragma push_macro("jf_wait_")
+#undef jf_wait_
+#define jf_wait_ un_jf_wait_
 #pragma push_macro("jf_wants")
 #undef jf_wants
 #define jf_wants un_jf_wants
@@ -1963,6 +1966,9 @@
 #pragma push_macro("lerpf")
 #undef lerpf
 #define lerpf un_lerpf
+#pragma push_macro("level_")
+#undef level_
+#define level_ un_level_
 #pragma push_macro("level_seen")
 #undef level_seen
 #define level_seen un_level_seen
@@ -2269,6 +2275,15 @@
 #pragma push_macro("rec_")
 #undef rec_
 #define rec_ un_rec_
+#pragma push_macro("rest_")
+#undef rest_
+#define rest_ un_rest_
+#pragma push_macro("rest_at_")
+#undef rest_at_
+#define rest_at_ un_rest_at_
+#pragma push_macro("rest_i_")
+#undef rest_i_
+#define rest_i_ un_rest_i_
 #pragma push_macro("reverb_block")
 #undef reverb_block
 #define reverb_block un_reverb_block

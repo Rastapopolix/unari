@@ -24,7 +24,7 @@ static const hit_t HIT[HITS_] = {
     [PIPE] = {0, 2, 0.75f, 0, 0, 0.6f, 330, 160, 0.001f, 0.05f, {{1, 0.8f, 0.7f}, {2.756f, 0.5f, 0.45f}, {5.404f, 0.25f, 0.24f}, {8.93f, 0.08f, 0.1f}, {0, 0, 0}}}};
 typedef struct { struct { float x, y, c, s, r; } m[MODES]; float f, fall, fall_k, nx, ny, nc, ns, nr, ne, ng, nin, nout, w; u8 kind, n, live; } ring_t;      /* w: how strong it still is */
 static ring_t ring_[LANES][RINGS];
-static struct { float t, late, v, len, gap; int step, left, stage, round; u32 seed; } ln_[LANES];
+static struct { float t, late, v, len, gap, sway, fall; int step, left, stage, round; u32 seed; } ln_[LANES];
 static struct { u32 at; float v; u8 lane, key; } shown_[SHOWN]; static u32 shown_n;      /* the last strikes, for the screen and MIDI. key: its own MIDI note */
 static const u8 KEY_[HITS_] = {[WOOD] = 77, [CLAVE] = 75, [KICK] = 36, [SHAKER] = 70};      /* what has no pitch on SA: General MIDI's drum for it. The others: the key nearest their pitch */
 static u8 k_was; static int k_turn[STRINGS], k_many[LANES][STRINGS]; static float k_mot;
@@ -52,15 +52,19 @@ static void strike(int l, float v, float q)
     { const float w = PI * 2.0f * h->nhz * e2_(0.5f * tone) / SR; r->nc = co_(w); r->ns = si_(w); r->nr = ex_(-PI * h->nwide / SR); r->ng = h->noise * h->loud * v * v; r->ne = 0; r->nin = 1.0f / (h->nin * SR); r->nout = ex_(-1.0f / (h->nout * lg * SR)); if (r->nin > 1) r->nin = 1; }
     shown_[shown_n % SHOWN].at = tick_; shown_[shown_n % SHOWN].v = v; shown_[shown_n % SHOWN].lane = (u8)l; shown_[shown_n % SHOWN].key = KEY_[kind] ? KEY_[kind] : (u8)lim((int)(69.5f + 12.0f * fm_log2f(f0 * (1.0f / 440.0f))), 0, 127); shown_n++;
 }
-/* HAN: strikes a long way apart; then they gather speed; then a roll-down, a ball coming to rest; then one, two or three, a rest, and round again. How long until the next */
+/* HAN: strikes a long way apart; then they gather speed; then a roll-down, a ball coming to rest; then one, two or three, a rest, and round again. How long until the next.
+ * LOOSE is a hand, not dice: the pace sways from strike to strike and comes back, each roll-down falls a little faster or slower than the last, and there is a breath before
+ * the roll and before the last, loud one. At 20% the gaps sway by about 5%, at 100% by 17%; at 0 none of it, every round the same */
 static float han(int l, float *v)
 {
-    const float T = secs_strike(K_HAN, ge[LG(l, G_KSPD)]), sm = T < 30.0f ? T / 30.0f : 1.0f, acc = 0.3f * T > 30.0f ? 30.0f : 0.3f * T, gap = 0.1f * T, lo = k20(ge[LG(l, G_KLOO)]);
+    const float T = secs_strike(K_HAN, ge[LG(l, G_KSPD)]), sm = T < 30.0f ? T / 30.0f : 1.0f, acc = 0.3f * T > 30.0f ? 30.0f : 0.3f * T, gap = 0.1f * T, lo = k20(ge[LG(l, G_KLOO)]), hand = lo * (1.6f - 0.6f * lo);
+    ln_[l].sway = 0.8f * ln_[l].sway + 0.6f * knock();
+    const float pace = 1.0f + hand * (0.3f * (ln_[l].sway > 1.5f ? 1.5f : ln_[l].sway < -1.5f ? -1.5f : ln_[l].sway) + 0.06f * knock()), breath = hand * sm * (0.25f + 0.1f * knock());
     switch (ln_[l].stage) {
-    case 0: *v = 0.9f + 0.06f * knock(); if (--ln_[l].left > 0) return gap * (1.0f + 0.12f * lo * knock()); ln_[l].stage = 1; ln_[l].len = acc / 6.0f; return ln_[l].len;
-    case 1: *v = 0.8f + 0.05f * knock(); { const float d0 = acc / 6.0f, d1 = 0.9f * sm; ln_[l].len *= (acc - d0) / (acc - d1); if (ln_[l].len > d1 * 1.02f) return ln_[l].len * (1.0f + 0.1f * lo * knock()); } ln_[l].stage = 2; ln_[l].len = 0.78f * sm; ln_[l].v = 0.95f; return ln_[l].len;
-    case 2: *v = ln_[l].v * (1.0f + 0.05f * knock()); ln_[l].v = ln_[l].v * 0.95f < 0.2f ? 0.2f : ln_[l].v * 0.95f; { const float d = ln_[l].len; ln_[l].len *= 0.885f; if (ln_[l].len > 0.055f) return d * (1.0f + 0.12f * lo * knock()); } ln_[l].stage = 3; ln_[l].left = ln_[l].round + 1; ln_[l].round = (ln_[l].round + 1) % 3; return 0.35f + 0.6f * sm;
-    default: *v = ln_[l].left > 1 ? 0.8f : 1.0f; if (--ln_[l].left > 0) return 0.45f + 0.7f * sm; ln_[l].stage = 0; { const float rest = T - acc - 10.0f * sm; ln_[l].left = lim((int)(rest / gap), 1, 12); } return gap; }
+    case 0: *v = 0.9f + 0.06f * knock(); if (--ln_[l].left > 0) return gap * pace; ln_[l].stage = 1; ln_[l].len = acc / 6.0f; return ln_[l].len * pace;
+    case 1: *v = 0.8f + 0.05f * knock(); { const float d0 = acc / 6.0f, d1 = 0.9f * sm; ln_[l].len *= (acc - d0) / (acc - d1); if (ln_[l].len > d1 * 1.02f) return ln_[l].len * pace; } ln_[l].stage = 2; ln_[l].len = 0.78f * sm * (1.0f + 0.25f * hand * knock()); ln_[l].fall = 0.885f + 0.03f * hand * knock(); ln_[l].v = 0.95f; return 0.78f * sm + breath;
+    case 2: *v = ln_[l].v * (1.0f + 0.05f * knock()); ln_[l].v = ln_[l].v * 0.95f < 0.2f ? 0.2f : ln_[l].v * 0.95f; { const float d = ln_[l].len; ln_[l].len *= ln_[l].fall; if (ln_[l].len > 0.055f) return d * (1.0f + 0.4f * (pace - 1.0f)); } ln_[l].stage = 3; ln_[l].left = ln_[l].round + 1; ln_[l].round = (ln_[l].round + 1) % 3; return (0.35f + 0.6f * sm) * pace;
+    default: *v = ln_[l].left > 1 ? 0.8f : 1.0f; if (--ln_[l].left > 0) return (0.45f + 0.7f * sm) * pace + (ln_[l].left == 1 ? breath : 0.0f); ln_[l].stage = 0; { const float rest = T - acc - 10.0f * sm; ln_[l].left = lim((int)(rest / gap), 1, 12); } return gap * pace; }
 }
 /* each block: what each pattern strikes now */
 static void strikes(void)
@@ -77,7 +81,7 @@ static void strikes(void)
         if (p == K_OFF) { ln_[l].t = 0.02f; ln_[l].stage = 0; ln_[l].left = 3; ln_[l].step = 0; continue; }
         if (p == K_BEATS) { for (int j = 0; j < STRINGS; j++) if (came >> j & 1 && ++k_many[l][j] >= every_strike(sp)) { k_many[l][j] = 0; strike(l, (0.45f + 0.5f * k20((float)st.s[j][S_LEVEL])) * (1.0f + 0.2f * lo * knock()), (float)RAT[st.s[j][S_RATIO]].n / (float)RAT[st.s[j][S_RATIO]].d); } continue; }
         if (p == K_MOTOR) { if (!mot || ++k_many[l][0] < every_strike(sp)) continue; k_many[l][0] = 0; if (euclid(ln_[l].step, hits, steps)) strike(l, (ln_[l].step ? 0.75f : 0.95f) * (1.0f + 0.25f * lo * knock()), 1.0f); ln_[l].step = (ln_[l].step + 1) % steps; continue; }
-        if ((ln_[l].t -= dt) > 0) { const float most = p == K_HAN ? 0.1f * secs_strike(p, sp) + 6.0f : p == K_DRIFT ? 3.0f * secs_strike(p, sp) : secs_strike(p, sp); if (ln_[l].t > most) ln_[l].t = most; continue; }      /* (SPEED turned up: not left waiting for the old one) */
+        if ((ln_[l].t -= dt) > 0) { const float most = p == K_HAN ? 0.15f * secs_strike(p, sp) + 6.0f : p == K_DRIFT ? 3.0f * secs_strike(p, sp) : secs_strike(p, sp); if (ln_[l].t > most) ln_[l].t = most; continue; }      /* (SPEED turned up: not left waiting for the old one) */
         const float d = secs_strike(p, sp);
         if (p == K_HAN) { ln_[l].t += han(l, &v); strike(l, v, 1.0f); }
         else if (p == K_DRIFT) {                              /* one alone, or a few close together, then a long gap */

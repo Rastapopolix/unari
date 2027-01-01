@@ -315,7 +315,7 @@ static void scales(void)
     cent(89, v ? RAGA[v - 1].say : "AS LIMIT HAS THEM", c); ruler(c);
     for (int i = 0; i < STRINGS; i++) if (st.on[i]) box(lim(4 + (int)(22.4f * fm_log2f(4.0f * (ru[i].live ? ru[i].f : pure_hz(st.s[i])) / sa_hz())), 0, N - 2), 98, 2, 9, i + 1);
 }
-static void presets(void) { const int c = sel_ + 1, cols = (slots_all() + 4) / 5, col = slot_ / 5, c0 = col + 1 >= cols ? cols - 2 : col; for (int i = 0; i < 10 && c0 * 5 + i < slots_all(); i++) { const int k = c0 * 5 + i, x = i < 5 ? 2 : 62, y = 54 + 9 * (i % 5); char t[14] = ""; int off = 0; if (k >= SLOTS) { t[0] = (char)('A' + k - SLOTS); t[1] = ' '; t[2] = 0; cat(t, MADE[k - SLOTS].name); } else { off = !slot_used[k]; cati(t, k + 1); cat(t, off ? " EMPTY" : " USED"); } if (k == slot_) tag(x, y, t, c); else text(x, y, t, off ? c + 8 : c); } }
+static void presets(void) { /* ten at a time: the selector goes down both columns, then the whole page turns */ const int c = sel_ + 1, first = slot_ - slot_ % 10; for (int i = 0; i < 10 && first + i < slots_all(); i++) { const int k = first + i, x = i < 5 ? 2 : 62, y = 54 + 9 * (i % 5); char t[14] = ""; int off = 0; if (k >= SLOTS) { t[0] = (char)('A' + k - SLOTS); t[1] = ' '; t[2] = 0; cat(t, MADE[k - SLOTS].name); } else { off = !slot_used[k]; cati(t, k + 1); cat(t, off ? " EMPTY" : " USED"); } if (k == slot_) tag(x, y, t, c); else text(x, y, t, off ? c + 8 : c); } }
 static void deck(int alone)
 {
     const int c = sel_ + 1; char o[14]; const int kn = t_ - t_knob < 2.5f; figure(alone);

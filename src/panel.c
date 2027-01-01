@@ -249,8 +249,8 @@ static void ruler(int c)                                      /* two octaves of 
 static void filter_pic(void)
 {
     const int c = sel_ + 1, on = filt_on(); const float cut = hz_cut(on ? fl_now : 48.0f), k = 1.4f - 1.3f * fl_res * (2.0f - fl_res); int was = -1; float top = 0.02f;
-    for (int i = 0; i < STRINGS; i++) if (ru[i].live) for (int h = 0; h < HARM; h++) { const float a = ru[i].o[0][h].a * ru[i].gain; if (a > top) top = a; }
-    for (int i = 0; i < STRINGS; i++) if (ru[i].live) for (int h = 0; h < HARM; h++) { const float a = ru[i].o[0][h].a * ru[i].gain / top; if (a < 0.002f) continue; const int x = (int)(13.9f * fm_log2f(ru[i].f * (float)(h + 1) * 0.025f)), y = (int)(34.0f * fm_sqrtf(a)); if (x >= 0 && x < N) for (int j = 0; j < y; j += 2) cell(x, 106 - j, i + 9); }
+    for (int i = 0; i < STRINGS; i++) if (ru[i].live) for (int h = 0; h < HARM; h++) { const float a = ru[i].o[h].a * ru[i].gain; if (a > top) top = a; }
+    for (int i = 0; i < STRINGS; i++) if (ru[i].live) for (int h = 0; h < HARM; h++) { const float a = ru[i].o[h].a * ru[i].gain / top; if (a < 0.002f) continue; const int x = (int)(13.9f * fm_log2f(ru[i].f * (float)(h + 1) * 0.025f)), y = (int)(34.0f * fm_sqrtf(a)); if (x >= 0 && x < N) for (int j = 0; j < y; j += 2) cell(x, 106 - j, i + 9); }
     for (int x = 0; x < N; x += 2) cell(x, 107, c + 8);
     for (int x = 0; x < N; x++) { const float f = 40.0f * fm_exp2f((float)x / 13.9f) / cut, q = 1.0f - f * f, m = on ? 1.0f / ((q * q + 1.96f * f * f) * (q * q + k * k * f * f)) : 1.0f, db = 3.01f * fm_log2f(m); int y = 74 - (int)(db < -60.0f ? -60.0f : db); if (y < 53) y = 53; if (y > 106) y = 106;
         if (was >= 0) for (int s = y > was ? 1 : -1, j = was; j != y; j += s) cell(x, j, c); cell(x, y, c); was = y; }
@@ -289,8 +289,8 @@ static void picture(void)
 {
     const int c = sel_ + 1, b = PAGE[page_].b;
     if (page_ == P_JRNY) { journey_pic(); return; }
-    if (b == B_EDIT || b == B_ENV) { float top = 0.05f; for (int h = 0; h < HARM; h++) if (ru[sel_].o[0][h].a > top) top = ru[sel_].o[0][h].a;
-        for (int h = 0; h < HARM; h++) { const float a = ru[sel_].live ? ru[sel_].o[0][h].a / top : 0; const int y = (int)(50.0f * fm_sqrtf(a < 0 ? 0 : a)); box(12 + 3 * h, 106 - y, 2, y, c); cell(12 + 3 * h, 107, c + 8); cell(13 + 3 * h, 107, c + 8); } return; }
+    if (b == B_EDIT || b == B_ENV) { float top = 0.05f; for (int h = 0; h < HARM; h++) if (ru[sel_].o[h].a > top) top = ru[sel_].o[h].a;
+        for (int h = 0; h < HARM; h++) { const float a = ru[sel_].live ? ru[sel_].o[h].a / top : 0; const int y = (int)(50.0f * fm_sqrtf(a < 0 ? 0 : a)); box(12 + 3 * h, 106 - y, 2, y, c); cell(12 + 3 * h, 107, c + 8); cell(13 + 3 * h, 107, c + 8); } return; }
     if (page_ == P_FILTER) { filter_pic(); return; }
     if (page_ == P_TIDE) { tide_pic(); return; }
     if (page_ >= P_KA && page_ <= P_ANS) { strike_pic(); return; }
@@ -374,7 +374,7 @@ static SW_HOT void pushed(void)
     ci_push();
 }
 /* the drone moving on with no sound made: n blocks of 32. For the site's pictures */
-EXPORT(quiet) void quiet(int n) { while (n-- > 0) { pushed(); control(); for (int i = 0; i < STRINGS; i++) if (ru[i].live) for (int e = 0; e < 2; e++) for (int h = 0; h < HARM; h++) ru[i].o[e][h].a += (float)BLOCK * ru[i].o[e][h].da; } }
+EXPORT(quiet) void quiet(int n) { while (n-- > 0) { pushed(); control(); for (int i = 0; i < STRINGS; i++) if (ru[i].live) for (int h = 0; h < HARM; h++) { osc_t *o = &ru[i].o[h]; o->a += (float)BLOCK * o->da; o->p += (float)BLOCK * o->dp; o->q += (float)BLOCK * o->dq; } } }
 EXPORT(mix) const float *mix(int n)                           /* n: a multiple of 32, at most 2048. Left, then right from 2048 on */
 {
     for (int i = 0; i + BLOCK <= n && i < UN_MIXN; i += BLOCK) {

@@ -72,7 +72,7 @@ static void turned(void)
     const float dt = (float)(tick_ - vt_tick) * (float)BLOCK / SR, k = dt * 2.0f > 1.0f ? 1.0f : dt * 2.0f; vt_tick = tick_;
     for (int i = 0; i < STRINGS; i++) {
         const run_t *r = &ru[i]; float d = r->turn - vt_was[i], s = 0, v; vt_was[i] = r->turn; if (d > 32.0f) d -= 64.0f; if (d < -32.0f) d += 64.0f;
-        if (r->live) for (int h = 0; h < HARM; h++) s += r->o[0][h].a * r->o[0][h].a;
+        if (r->live) for (int h = 0; h < HARM; h++) s += r->o[h].a * r->o[h].a;
         s = fm_sqrtf(s); v = s < 0.05f || r->gain < 0.0005f ? 0 : 0.67f * fm_log2f(s * 20.0f);      /* (a held sound is over 0.15 whatever it does) */ hr_[i] = v > 1.0f ? 1.0f : v;
         v = vt_[i]; if (r->still) v += ((float)(int)(v + 0.5f) - v) * k; else v += d * hr_[i];
         if (v >= 64.0f) v -= 64.0f; if (v < 0) v += 64.0f; vt_[i] = v; }
@@ -84,7 +84,7 @@ static void rosette(int i, int chosen, int lace)
     const int n = petals(i), c = i + 1 + (chosen ? 0 : 8); const float A = 12.5f * level_seen(i) * (n > 7 ? 7.0f / (float)n : 1.0f), tu = vt_[i]; const float b = fm_fabsf(beat_now(i)); const int fast = !ru[i].still && b > 2.6f && hr_[i] > 0.3f;      /* faster than the screen can turn: broken up */
     if (!n) { for (int q = 0; q < 720; q++) ring_put(38, q, 720, chosen, c); }
     if (lace) {                                               /* a chain of finer petals for each of its three strongest overtones, as deep as it is loud */
-        int best[3] = {0, 0, 0}; float top = 0.0f; const osc_t *o = ru[i].o[0]; const int m = n ? n : 1;
+        int best[3] = {0, 0, 0}; float top = 0.0f; const osc_t *o = ru[i].o; const int m = n ? n : 1;
         for (int h = 1; h < 12; h++) for (int k = 0; k < 3; k++) if (o[h].a > (best[k] ? o[best[k]].a : 0.0f)) { for (int j = 2; j > k; j--) best[j] = best[j - 1]; best[k] = h; break; }
         for (int h = 0; h < HARM; h++) if (o[h].a > top) top = o[h].a;
         for (int k = 2; k >= 0; k--) if (best[k] && top > 0.0002f) { const int h = best[k] + 1; float d = 6.5f * fm_sqrtf(o[best[k]].a / top); int w = m * h; if (w > 48) w = 48; if (d > 6.5f) d = 6.5f;

@@ -7,11 +7,11 @@
  * The strikes (SEQ) go out too, or alone: A and B on one channel of their own with no bend, each on a note you set, or on its OWN: a drum's in General MIDI, or the key
  * nearest to what rings on SA. As hard as it was struck, whatever LEVEL says: at 0 it is heard from the other gear only.
  * crow: an output has a string's pitch, a volt an octave from C3; its beat, a wave from 0 to 5 V that turns as its petals do and rests at 0 when it is in tune; or a
- * pulse each time it is plucked. A moving output is sent about 34 times a second, and crow glides between. */
+ * pulse each time it is plucked. Or the strikes, A's or B's: a pulse of 10 ms (S), or a gate as long as NOTE LENGTH (G), whatever LEVEL says. A moving output is sent about 34 times a second, and crow glides between. */
 enum { GE_HOST, GE_JF, GE_JLEV, GE_JOCT, GE_JMODE, GE_C1, GE_C2, GE_C3, GE_C4, GE_MIDI, GE_CH, GE_BEND, GE_MMODE, GE_IN1, GE_IN2, GE_KCH, GE_KNA, GE_KNB, GE_KLEN, GE_N };      /* FIXED: only add to the end */
-enum { OUTS = 4, CR_KINDS = 19, CH_MOST = 11 };
+enum { OUTS = 4, CR_KINDS = 23, CR_HIT = 19, CH_MOST = 11 };
 #define W(...) (const char *const[]){__VA_ARGS__}
-#define OUT_W W("OFF", "P-A", "P-B", "P-C", "P-D", "P-E", "P-F", "B-A", "B-B", "B-C", "B-D", "B-E", "B-F", "T-A", "T-B", "T-C", "T-D", "T-E", "T-F")
+#define OUT_W W("OFF", "P-A", "P-B", "P-C", "P-D", "P-E", "P-F", "B-A", "B-B", "B-C", "B-D", "B-E", "B-F", "T-A", "T-B", "T-C", "T-D", "T-E", "T-F", "S-A", "S-B", "G-A", "G-B")      /* FIXED: only add to the end */
 static const par_t GEP[GE_N] = {
     [GE_HOST] = {"USB HOST", "HOST", 1, 0, F_WORD, W("OFF", "ON")}, [GE_JF] = {"JUST FRIENDS", "JF", 1, 0, F_WORD, W("OFF", "ON")}, [GE_JLEV] = {"JF LEVEL", "LEVL", 20, 16, F_PCT, 0},
     [GE_JOCT] = {"JF OCTAVE", "OCT", 4, 2, F_WORD, W("-2", "-1", "0", "+1", "+2")}, [GE_JMODE] = {"JF MODE", "MODE", 1, 0, F_WORD, W("PLCK", "HOLD")},
@@ -26,10 +26,10 @@ static const par_t GEP[GE_N] = {
 static const char *const H_GE[GE_N] = {
     [GE_HOST] = "THE USB PORT RUNS CROW AND MIDI GEAR. A COMPUTER CAN'T SEE THE FM-1 MEANWHILE. OFF AT EVERY POWER-ON.", [GE_JF] = "THE SIX STRINGS ON ITS SIX VOICES, THROUGH CROW. NEEDS USB HOST.", [GE_JLEV] = "HOW LOUD JUST FRIENDS IS.", [GE_JOCT] = "JUST FRIENDS UP OR DOWN AN OCTAVE OR TWO.",
     [GE_JMODE] = "PLCK: A VOICE SOUNDS AT EACH PLUCK. HOLD: FOR AS LONG AS ITS STRING IS THERE.",
-    [GE_C1] = "P: A STRING'S PITCH. B: ITS BEAT, AS A SLOW WAVE. T: A PULSE AT EACH PLUCK. A TO F: WHICH STRING.", [GE_C2] = "P: A STRING'S PITCH. B: ITS BEAT, AS A SLOW WAVE. T: A PULSE AT EACH PLUCK. A TO F: WHICH STRING.",
-    [GE_C3] = "P: A STRING'S PITCH. B: ITS BEAT, AS A SLOW WAVE. T: A PULSE AT EACH PLUCK. A TO F: WHICH STRING.", [GE_C4] = "P: A STRING'S PITCH. B: ITS BEAT, AS A SLOW WAVE. T: A PULSE AT EACH PLUCK. A TO F: WHICH STRING.",
+    [GE_C1] = "STRINGS A TO F: P PITCH, B BEAT, T PLUCKS. STRIKES A AND B: S A TRIGGER, G A GATE.", [GE_C2] = "STRINGS A TO F: P PITCH, B BEAT, T PLUCKS. STRIKES A AND B: S A TRIGGER, G A GATE.",
+    [GE_C3] = "STRINGS A TO F: P PITCH, B BEAT, T PLUCKS. STRIKES A AND B: S A TRIGGER, G A GATE.", [GE_C4] = "STRINGS A TO F: P PITCH, B BEAT, T PLUCKS. STRIKES A AND B: S A TRIGGER, G A GATE.",
     [GE_MIDI] = "STRG: EACH STRING ON A CHANNEL OF ITS OWN. STRK: THE STRIKES, SET ON MIDI 2. BY USB, OR TO THE GEAR ON THE PORT.", [GE_CH] = "STRING A'S CHANNEL. B TO F ARE THE FIVE AFTER IT.",
-    [GE_BEND] = "HOW MANY SEMITONES THE SYNTH BENDS. SET THE SAME THERE, OR IT IS OUT OF TUNE.", [GE_KCH] = "BOTH STRIKES' CHANNEL. DRUMS ARE MOSTLY ON 10. KEEP IT CLEAR OF THE STRINGS' SIX.", [GE_KNA] = "STRIKE A'S NOTE. OWN: THE DRUM'S, OR WHAT RINGS ON SA. LEVEL A AT 0: ONLY MIDI HEARS IT.", [GE_KNB] = "STRIKE B'S NOTE. OWN: THE DRUM'S, OR WHAT RINGS ON SA. LEVEL B AT 0: ONLY MIDI HEARS IT.", [GE_KLEN] = "HOW LONG EACH STRIKE'S NOTE IS HELD.",
+    [GE_BEND] = "HOW MANY SEMITONES THE SYNTH BENDS. SET THE SAME THERE, OR IT IS OUT OF TUNE.", [GE_KCH] = "BOTH STRIKES' CHANNEL. DRUMS ARE MOSTLY ON 10. KEEP IT CLEAR OF THE STRINGS' SIX.", [GE_KNA] = "STRIKE A'S NOTE. OWN: THE DRUM'S, OR WHAT RINGS ON SA. LEVEL A AT 0: ONLY MIDI HEARS IT.", [GE_KNB] = "STRIKE B'S NOTE. OWN: THE DRUM'S, OR WHAT RINGS ON SA. LEVEL B AT 0: ONLY MIDI HEARS IT.", [GE_KLEN] = "HOW LONG EACH STRIKE'S NOTE IS HELD, AND ITS GATE FROM CROW.",
     [GE_MMODE] = "PLCK: A NOTE AT EACH PLUCK. HOLD: FOR AS LONG AS THE STRING IS THERE.",
     [GE_IN1] = "A PULSE STRIKES A OR B, OR PLUCKS THE NEXT STRING. A VOLTAGE MOVES BEATS, CUTOFF, TONE OR PITCH.", [GE_IN2] = "A PULSE STRIKES A OR B, OR PLUCKS THE NEXT STRING. A VOLTAGE MOVES BEATS, CUTOFF, TONE OR PITCH."};
 static i16 gr_[GE_N];
@@ -38,7 +38,8 @@ static void gear_put(void) { host_on_ = (u8)gr_[GE_HOST]; jf_.on = (u8)gr_[GE_JF
 static void gear_init(void) { for (int k = 0; k < GE_N; k++) gr_[k] = GEP[k].def; gear_put(); }
 
 /* ---- crow's outputs ---- */
-static struct { u8 told, seen; int last; } cr_[OUTS];         /* each output: what crow has it as, the pluck it last heard, what was sent, in ten thousandths of a volt */
+static const float LEN_[8] = {0.03f, 0.1f, 0.25f, 0.5f, 1.0f, 2.0f, 4.0f, 8.0f};      /* NOTE LENGTH */
+static struct { u8 told, seen, len; u32 hit; int last; } cr_[OUTS];         /* each output: what crow has it as, the pluck or the strike it last heard, its gate's length, what was sent, in ten thousandths of a volt */
 static u8 cr_t, cr_i;
 enum { CR_EVERY = 10 };                                       /* blocks from one output's turn to the next one's: 7 ms, so 29 ms for each */
 static char *cr_out(char *b, int o) { b[0] = 0; cat(b, "output["); cati(b, o + 1); return cat(b, "]"); }
@@ -53,13 +54,14 @@ static void cr_tick(void)
     char b[64]; int o;
     if (!crow_here) { for (o = 0; o < OUTS; o++) cr_[o].told = 0; return; }
     for (o = 0; o < OUTS; o++) {
-        const int to = host_on_ ? gr_[GE_C1 + o] : 0, kind = (to - 1) / STRINGS, i = (to - 1) % STRINGS;
-        if (to != cr_[o].told) {
+        const int to = host_on_ ? gr_[GE_C1 + o] : 0, hit = to >= CR_HIT, gate = to >= CR_HIT + LANES, kind = hit ? 2 : (to - 1) / STRINGS, i = (to - 1) % STRINGS;
+        if (to != cr_[o].told || (gate && cr_[o].len != gr_[GE_KLEN])) {
             if (!crow_up_ && !(crow_up_ = (u8)crow_line("crow.reset()"))) return;
-            cr_out(b, o); if (!to) cat(b, ".volts=0"); else if (kind == 2) cat(b, ".action=pulse(0.01,5)"); else cat(b, kind ? ".slew=0.03" : ".slew=0.01");
+            cr_out(b, o); if (!to) cat(b, ".volts=0"); else if (kind == 2) { cat(b, ".action=pulse("); decimals(b, gate ? (int)(100.0f * LEN_[gr_[GE_KLEN]] + 0.5f) : 1, 100); cat(b, ",5)"); } else cat(b, kind ? ".slew=0.03" : ".slew=0.01");
             if (!crow_line(b)) return;
-            cr_[o].told = (u8)to; cr_[o].seen = strk_[i < 0 ? 0 : i]; cr_[o].last = 1 << 30;
+            cr_[o].told = (u8)to; cr_[o].seen = strk_[i < 0 ? 0 : i]; cr_[o].last = 1 << 30; cr_[o].hit = shown_n; cr_[o].len = (u8)gr_[GE_KLEN];
         }
+        if (hit) { int any = 0; for (u32 z = shown_n - cr_[o].hit > SHOWN ? shown_n - SHOWN : cr_[o].hit; z != shown_n; z++) any |= shown_[z % SHOWN].lane == (to - CR_HIT) % LANES; if (!any || (cat(cr_out(b, o), "()"), crow_line(b))) cr_[o].hit = shown_n; continue; }
         if (to && kind == 2 && cr_[o].seen != strk_[i] && (!sounds_(i) || (cat(cr_out(b, o), "()"), crow_line(b)))) cr_[o].seen = strk_[i];
     }
     if (++cr_t < CR_EVERY) return;
@@ -157,7 +159,6 @@ static void kn_all(void) { for (int q = 0; q < KNOTES; q++) kn_off(q); }
 static int kn_any(void) { for (int q = 0; q < KNOTES; q++) if (kn_[q].on) return 1; return 0; }
 static void kn_tick(void)
 {
-    static const float LEN_[8] = {0.03f, 0.1f, 0.25f, 0.5f, 1.0f, 2.0f, 4.0f, 8.0f};
     const int on = gr_[GE_MIDI] >> 1 & 1;
     if (kn_wait) kn_wait--;
     if (host_on_ != kn_host) { kn_all(); kn_host = host_on_; kn_wait = 1100; }      /* (the port turning, as above) */
@@ -193,6 +194,9 @@ static void gear_page(int k)                                  /* 0 JF, 1 CROW, 2
     const int c = sel_ + 1; char o[24]; o[0] = 0;
     if (k == 0) { six(58, 0); cent(82, gr_[GE_JF] ? jf_.hold ? "SWITCH: SUSTAIN" : play_ ? "SWITCH: TRANSIENT" : "TRANSIENT. THEN PLAY" : "JF IS OFF", c); (void)crow_word(96, c); }
     if (k == 1) { for (int j = 0; j < OUTS; j++) { const int x = 15 + 30 * j, to = gr_[GE_C1 + j], i = (to - 1) % STRINGS, live = cr_[j].told == to && to; box(x - 5, 88, 11, 1, c + 8); if (!to) continue;
+            if (to >= CR_HIT) { const float len = to >= CR_HIT + LANES ? LEN_[gr_[GE_KLEN]] : 0.15f; int lit = 0; for (u32 n = 0; n < SHOWN && n < shown_n; n++) { const u32 z = (shown_n - 1 - n) % SHOWN; if (shown_[z].lane == (to - CR_HIT) % LANES) { lit = (float)(tick_ - shown_[z].at) * (float)BLOCK / SR < (len < 0.15f ? 0.15f : len); break; } }
+                if (live && lit) box(x - 5, 58, 11, 30, 7); else for (int y = 58; y < 88; y += 29) box(x - 5, y, 11, 1, c + 8);
+                continue; }
             if (to > 2 * STRINGS) { if (live && ru[i].t < 0.15f && sounds_(i)) box(x - 5, 58, 11, 30, i + 1); else for (int y = 58; y < 88; y += 29) box(x - 5, y, 11, 1, i + 9); }
             else { const int v = to > STRINGS ? cr_volts(1, i) * 3 / 5000 : ru[i].f > 0 ? 15 + cr_volts(0, i) * 4 / 10000 : 0; box(x - 5, 88 - lim(v, 1, 32), 11, lim(v, 1, 32), i + 1 + (live ? 0 : 8)); } }
         (void)crow_word(97, c); }

@@ -66,6 +66,8 @@
 #pragma pop_macro("CROWQ")
 #undef CR_EVERY
 #pragma pop_macro("CR_EVERY")
+#undef CR_HIT
+#pragma pop_macro("CR_HIT")
 #undef CR_KINDS
 #pragma pop_macro("CR_KINDS")
 #undef CX
@@ -446,6 +448,8 @@
 #pragma pop_macro("LEAD_")
 #undef LEAVES
 #pragma pop_macro("LEAVES")
+#undef LEN_
+#pragma pop_macro("LEN_")
 #undef LG
 #pragma pop_macro("LG")
 #undef LIMIT

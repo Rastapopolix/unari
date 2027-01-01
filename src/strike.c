@@ -89,10 +89,14 @@ static void strikes(void)
     }
 }
 /* their sound, added to the mix: L, R, and the echo's and the reverb's sends */
+/* LEVEL: up to 70% as it always was; past that it climbs faster, and the drone makes room: it dips while a strike is loud and is back in a quarter of a second. A driven
+ * drone fills the tape's saturation already, where louder alone is only squashed */
+static float room_, duck_ = 1.0f;
 static SW_HOT void struck(float (*m)[BLOCK], float *eL, float *eR)
 {
+    float s[2][BLOCK], most = 0; int some = 0;
     for (int l = 0; l < LANES; l++) {
-        const float lv = k20(ge[LG(l, G_KLEV)]), g = 0.24f * lv * lv, pan = (l ? 0.5f : -0.5f) * k20(ge[G_KWID]), gl = g * (1.0f - pan), gr = g * (1.0f + pan), es = 0.05f * ge[G_KECHO], rs = 0.045f * ge[G_KREV]; float o[BLOCK]; int any = 0;
+        const float lv = k20(ge[LG(l, G_KLEV)]), over = ge[LG(l, G_KLEV)] - 14.0f, top = over > 0 ? over * 0.16667f : 0.0f, g = 0.24f * lv * lv * (1.0f + 1.5f * top), pan = (l ? 0.5f : -0.5f) * k20(ge[G_KWID]), gl = g * (1.0f - pan), gr = g * (1.0f + pan), es = 0.05f * ge[G_KECHO], rs = 0.045f * ge[G_KREV]; float o[BLOCK]; int any = 0;
         for (int i = 0; i < RINGS; i++) {
             ring_t *const r = &ring_[l][i]; float w = 0; if (!r->live) continue;
             if (!any) { any = 1; for (int j = 0; j < BLOCK; j++) o[j] = 0; }
@@ -104,8 +108,16 @@ static SW_HOT void struck(float (*m)[BLOCK], float *eL, float *eR)
                 r->nx = x; r->ny = y; w += x * x + y * y; if (r->nin <= 0 && r->ne < 0.0003f) { r->ng = 0; r->nx = r->ny = 0; } else w += 1e-6f; }
             r->w = w; if (w < 1e-10f) r->live = 0;
         }
-        if (any) for (int j = 0; j < BLOCK; j++) { const float a = gl * o[j], b = gr * o[j]; m[0][j] += a; m[1][j] += b; eL[j] += es * a; eR[j] += es * b; m[4][j] += rs * (a + b); }
+        if (!any) continue;
+        if (!some) { some = 1; for (int j = 0; j < BLOCK; j++) s[0][j] = s[1][j] = 0; }
+        float pk = 0; for (int j = 0; j < BLOCK; j++) { const float a = gl * o[j], b = gr * o[j], q = fm_fabsf(a) + fm_fabsf(b); if (q > pk) pk = q; s[0][j] += a; s[1][j] += b; eL[j] += es * a; eR[j] += es * b; m[4][j] += rs * (a + b); }
+        pk *= 4.0f * top; if (pk > top) pk = top; if (pk > most) most = pk;
     }
+    room_ = most > room_ ? most : room_ + (most - room_) * 0.012f; if (room_ < 1e-4f) room_ = 0;
+    const float to = 1.0f - 0.5f * room_, d = (to - duck_) * (1.0f / (float)BLOCK);
+    if (to < 1.0f || duck_ < 1.0f) for (int j = 0; j < BLOCK; j++) { duck_ += d; m[0][j] *= duck_; m[1][j] *= duck_; }
+    duck_ = to;
+    if (some) for (int j = 0; j < BLOCK; j++) { m[0][j] += s[0][j]; m[1][j] += s[1][j]; }
 }
 /* for the tests: what strikes when (0 how many so far, 1 the last one's lane, 2 how hard, 3 how much string i's harmonics answer) */
 EXPORT(struck_) float struck_(int w, int i) { const u32 k = (shown_n + SHOWN - 1) % SHOWN; float s = 0; if (w == 3) for (int h = 0; h < HARM; h++) s += rg_[i][h]; return w == 0 ? (float)shown_n : w == 1 ? shown_[k].lane : w == 2 ? shown_[k].v : s; }

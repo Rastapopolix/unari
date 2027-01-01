@@ -1434,6 +1434,9 @@
 #pragma push_macro("drone_t")
 #undef drone_t
 #define drone_t un_drone_t
+#pragma push_macro("duck_")
+#undef duck_
+#define duck_ un_duck_
 #pragma push_macro("due")
 #undef due
 #define due un_due
@@ -2263,6 +2266,9 @@
 #pragma push_macro("rng_u")
 #undef rng_u
 #define rng_u un_rng_u
+#pragma push_macro("room_")
+#undef room_
+#define room_ un_room_
 #pragma push_macro("rosette")
 #undef rosette
 #define rosette un_rosette

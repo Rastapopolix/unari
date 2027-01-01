@@ -1,0 +1,401 @@
+un_strings:
+ 1c438b0:    7f 04             	[--sp] = {rets, r15-r4}
+ 1c438b2:    f0 e8 bc 1d       	sp += -580
+ 1c438b6:    1a 16             	r10 = r1
+ 1c438b8:    45 20             	r5 = 0
+ 1c438ba:    42 20             	r2 = 0
+ 1c438bc:    4b 20             	r3 = 32
+ 1c438be:    14 16             	r4 = r1
+ 1c438c0:    c5 05             	[r4++=4] = r5
+ 1c438c2:    03 ea fd ff       	if (--r3 != 0) goto -6 <un_strings+0x10 : 1c438c0 >
+ 1c438c6:    c2 21             	r2 += 1
+ 1c438c8:    01 e1 80 10       	r1 = r1 + 128
+ 1c438cc:    82 f8 f6 0b       	if (r2 != 5) goto -20 <un_strings+0xC : 1c438bc >
+ 1c438d0:    0c ff 05 00 28 02 	ifs (r0 > 5) goto 1104 <un_strings+0x476 : 1c43d26 >
+ 1c438d6:    a9 9c             	r1 = sp + 60
+ 1c438d8:    61 f1 01 00       	r1 = r0 & 0x1  #
+ 1c438dc:    81 28             		 [sp+32] = r1
+ 1c438de:    81 20             	[sp] = r1
+ 1c438e0:    cb ff d0 95 c0 01 	r11 = 29398480 <un_ru : 1c095d0 >
+ 1c438e6:    cc ff 9a 99 99 3e 	r12 = 1050253722 <_app_xip_end+0x3C90C99A : 3e99999a >
+ 1c438ec:    42 20             	r2 = 0
+ 1c438ee:    43 20             	r3 = 0
+ 1c438f0:    d0 e9 11 20       	d[sp+16] = r3_r2
+ 1c438f4:    d4 e9 05 a0       	[sp+4] = r10
+ 1c438f8:    41 f0 cc 05       	r1 = 1484  # <build/melodee_size.ll+0x5CC : 5cc >
+ 1c438fc:    80 23             		 [sp+12] = r0
+ 1c438fe:    10 1b             	r0 *= r1
+ 1c43900:    b4 f0 00 1b       	r1 = r0 + r11  #
+ 1c43904:    80 2d             		 [sp+52] = r0
+ 1c43906:    40 e0 c8 05       	r0 = 1480 <build/melodee_size.ll+0x5C8 : 5c8 >
+ 1c4390a:    d8 ee 10 00       	r0 = b[r1+r0] (u)
+ 1c4390e:    00 ff 00 00 04 02 	if (r0 == 0) goto 1032 <un_strings+0x46C : 1c43d1c >
+ 1c43914:    81 22             	[sp+8] = r1
+ 1c43916:    40 20             	r0 = 0
+ 1c43918:    42 20             	r2 = 0
+ 1c4391a:    a9 9c             	r1 = sp + 60
+ 1c4391c:    d8 ec 13 20       	[r1+r0] = r2
+ 1c43920:    c0 24             	r0 += 4
+ 1c43922:    a0 f8 fa 11       	if (r0 != 264) goto -12 <un_strings+0x6A : 1c4391a >
+ 1c43926:    c2 14             	r10 = 0
+ 1c43928:    e0 f1 2c a0       	r0 = r10 * 0x2C  #
+ 1c4392c:    01 2d             		 r1 = [sp+52]
+ 1c4392e:    10 18             	r0 += r1
+ 1c43930:    08 16             	r8 = r0
+ 1c43932:    dc ec 82 1b       	r1 = [++r8=r11]
+ 1c43936:    b9 3f             	r1 &= 2147483647
+ 1c43938:    c2 ff 95 bf d6 33 	r2 = 869711765 <_app_xip_end+0x31CDEF94 : 33d6bf94 >
+ 1c4393e:    02 e9 0f 18       	iff (r1 u>= r2) goto 30 <un_strings+0xB0 : 1c43960 >
+ 1c43942:    b4 e0 00 1b       	r1 = r0 + r11
+ 1c43946:    12 61             	r2 = [r1+4] 
+ 1c43948:    ba 3f             	r2 &= 2147483647
+ 1c4394a:    c3 ff 5f 70 89 30 	r3 = 814313567 <_app_xip_end+0x2E80A05E : 3089705e >
+ 1c43950:    03 e9 06 28       	iff (r2 u>= r3) goto 12 <un_strings+0xB0 : 1c43960 >
+ 1c43954:    d0 e9 10 20       	r3_r2 = d[sp+16]
+ 1c43958:    50 ec 1d 21       	d[r1+28] = r3_r2
+ 1c4395c:    40 20             	r0 = 0
+ 1c4395e:    44 8e             	goto 284 <un_strings+0x1CC : 1c43a7c >
+ 1c43960:    b4 e0 00 cb       	r12 = r0 + r11
+ 1c43964:    d0 ec c8 02       	r0 = [r12+40]
+ 1c43968:    60 e0 81 14       	r1 = 0x40800000
+ 1c4396c:    3f e5 02 91       	r9 = r0 * r1 (f)
+ 1c43970:    d0 ec c4 02       	r0 = [r12+36]
+ 1c43974:    d0 ec c0 61       	r6 = [r12+16]
+ 1c43978:    d0 ec c0 32       	r3 = [r12+32]
+ 1c4397c:    d0 ec cc 41       	r4 = [r12+28]
+ 1c43980:    d0 ec cc 20       	r2 = [r12+12]
+ 1c43984:    d0 ec c8 f0       	r15 = [r12+8]
+ 1c43988:    3f e5 02 d1       	r13 = r0 * r1 (f)
+ 1c4398c:    c6 14             	r14 = 0
+ 1c4398e:    a8 9c             	r0 = sp + 60
+ 1c43990:    3f f5 42 72       	r7 = r4 * r2 (f)  #
+ 1c43994:    05 60             		 r5 = [r0+0] 
+ 1c43996:    3f e5 70 55       	r5 = r7 + r5 (f)
+ 1c4399a:    3f f5 32 7f       	r7 = r3 * r15 (f)  #
+ 1c4399e:    85 60             		 [r0+0] = r5
+ 1c439a0:    05 61             	r5 = [r0+4] 
+ 1c439a2:    3f e5 70 55       	r5 = r7 + r5 (f)
+ 1c439a6:    3f f5 62 52       	r5 = r6 * r2 (f)  #
+ 1c439aa:    85 61             		 [r0+4] = r5
+ 1c439ac:    3f f5 f1 55       	r5 = r15 - r5 (f)  #
+ 1c439b0:    07 62             		 r7 = [r0+8] 
+ 1c439b2:    3f e5 62 15       	r1 = r6 * r5 (f)
+ 1c439b6:    3f e5 20 11       	r1 = r2 + r1 (f)
+ 1c439ba:    3f e5 42 21       	r2 = r4 * r1 (f)
+ 1c439be:    3f e5 20 27       	r2 = r2 + r7 (f)
+ 1c439c2:    3f f5 32 75       	r7 = r3 * r5 (f)  #
+ 1c439c6:    82 62             		 [r0+8] = r2
+ 1c439c8:    02 63             	r2 = [r0+12] 
+ 1c439ca:    3f e5 70 22       	r2 = r7 + r2 (f)
+ 1c439ce:    3f f5 62 21       	r2 = r6 * r1 (f)  #
+ 1c439d2:    82 63             		 [r0+12] = r2
+ 1c439d4:    3f f5 51 22       	r2 = r5 - r2 (f)  #
+ 1c439d8:    05 64             		 r5 = [r0+16] 
+ 1c439da:    3f e5 62 72       	r7 = r6 * r2 (f)
+ 1c439de:    3f e5 10 17       	r1 = r1 + r7 (f)
+ 1c439e2:    3f e5 42 71       	r7 = r4 * r1 (f)
+ 1c439e6:    3f e5 70 55       	r5 = r7 + r5 (f)
+ 1c439ea:    3f f5 32 72       	r7 = r3 * r2 (f)  #
+ 1c439ee:    85 64             		 [r0+16] = r5
+ 1c439f0:    05 65             	r5 = [r0+20] 
+ 1c439f2:    3f e5 70 55       	r5 = r7 + r5 (f)
+ 1c439f6:    3f f5 62 51       	r5 = r6 * r1 (f)  #
+ 1c439fa:    85 65             		 [r0+20] = r5
+ 1c439fc:    3f f5 21 25       	r2 = r2 - r5 (f)  #
+ 1c43a00:    05 66             		 r5 = [r0+24] 
+ 1c43a02:    3f e5 62 72       	r7 = r6 * r2 (f)
+ 1c43a06:    3f e5 10 17       	r1 = r1 + r7 (f)
+ 1c43a0a:    3f e5 42 71       	r7 = r4 * r1 (f)
+ 1c43a0e:    3f e5 70 55       	r5 = r7 + r5 (f)
+ 1c43a12:    3f f5 32 72       	r7 = r3 * r2 (f)  #
+ 1c43a16:    85 66             		 [r0+24] = r5
+ 1c43a18:    05 67             	r5 = [r0+28] 
+ 1c43a1a:    3f e5 70 55       	r5 = r7 + r5 (f)
+ 1c43a1e:    3f f5 62 51       	r5 = r6 * r1 (f)  #
+ 1c43a22:    85 67             		 [r0+28] = r5
+ 1c43a24:    3f e5 21 f5       	r15 = r2 - r5 (f)
+ 1c43a28:    3f e5 62 2f       	r2 = r6 * r15 (f)
+ 1c43a2c:    3f e5 10 22       	r2 = r1 + r2 (f)
+ 1c43a30:    3f e5 90 33       	r3 = r9 + r3 (f)
+ 1c43a34:    3f e5 d0 44       	r4 = r13 + r4 (f)
+ 1c43a38:    0e e1 04 e0       	r14 = r14 + 4
+ 1c43a3c:    c8 20             	r0 += 32
+ 1c43a3e:    8e fd a7 41       	ifs (r14 < 32) goto -178 <un_strings+0xE0 : 1c43990 >
+ 1c43a42:    3f f5 32 0f       	r0 = r3 * r15 (f)  #
+ 1c43a46:    01 28             		 r1 = [sp+32]
+ 1c43a48:    d1 ec 16 50       	r5 = [++r1=260]
+ 1c43a4c:    d0 ec c9 f0       	[r12+8] = r15
+ 1c43a50:    d0 ec cd 20       	[r12+12] = r2
+ 1c43a54:    d0 ec cd 41       	[r12+28] = r4
+ 1c43a58:    d0 ec c1 32       	[r12+32] = r3
+ 1c43a5c:    d0 ec c4 20       	r2 = [r12+4]
+ 1c43a60:    d0 ec 80 30       	r3 = [r8+0]
+ 1c43a64:    3f e5 00 05       	r0 = r0 + r5 (f)
+ 1c43a68:    60 f0 84 04       	r0 = 0x42000000  #
+ 1c43a6c:    90 60             		 [r1+0] = r0
+ 1c43a6e:    3f e5 22 00       	r0 = r2 * r0 (f)
+ 1c43a72:    3f e5 30 00       	r0 = r3 + r0 (f)
+ 1c43a76:    cc ff 9a 99 99 3e 	r12 = 1050253722 <_app_xip_end+0x3C90C99A : 3e99999a >
+ 1c43a7c:    0a e1 01 a0       	r10 = r10 + 1
+ 1c43a80:    d0 ec 81 00       	[r8+0] = r0
+ 1c43a84:    8a f8 50 41       	if (r10 != 32) goto -352 <un_strings+0x78 : 1c43928 >
+ 1c43a88:    40 20             	r0 = 0
+ 1c43a8a:    a9 9c             	r1 = sp + 60
+ 1c43a8c:    e6 e0 7c 05       	r6 = r0 + 0x3F000000
+ 1c43a90:    12 63             	r2 = [r1+12] 
+ 1c43a92:    13 61             	r3 = [r1+4] 
+ 1c43a94:    d8 ec 18 40       	r4 = [r1++=8]
+ 1c43a98:    f8 e8 44 51       	r5 = sp + 324
+ 1c43a9c:    3f e5 30 22       	r2 = r3 + r2 (f)
+ 1c43aa0:    3f e5 22 26       	r2 = r2 * r6 (f)
+ 1c43aa4:    3f e5 41 32       	r3 = r4 - r2 (f)
+ 1c43aa8:    dc ec 53 30       	[++r5=r0] = r3
+ 1c43aac:    3f e5 40 22       	r2 = r4 + r2 (f)
+ 1c43ab0:    c0 24             	r0 += 4
+ 1c43ab2:    d0 ec 51 28       	[r5+128] = r2
+ 1c43ab6:    90 f8 eb 01       	if (r0 != 128) goto -42 <un_strings+0x1E0 : 1c43a90 >
+ 1c43aba:    41 33             	r1 = 19
+ 1c43abc:    04 23             	r4 = [sp+12]
+ 1c43abe:    40 16             	r0 = r4
+ 1c43ac0:    bf ea 46 f1       	call -7540 <un_sj_ : 1c41d50 >
+ 1c43ac4:    d4 e9 04 a0       	r10 = [sp+4]
+ 1c43ac8:    41 20             	r1 = 0
+ 1c43aca:    81 ee c5 08       	iff (r0 u<= r1) goto 394 <un_strings+0x3A8 : 1c43c58 >
+ 1c43ace:    c1 ff e0 70 c1 01 	r1 = 29454560 <un_ge : 1c170e0 >
+ 1c43ad4:    11 65             	r1 = [r1+20] 
+ 1c43ad6:    42 20             	r2 = 0
+ 1c43ad8:    82 ee be 18       	iff (r1 u<= r2) goto 380 <un_strings+0x3A8 : 1c43c58 >
+ 1c43adc:    c1 d4             	r9 = 0  #
+ 1c43ade:    02 20             		 r2 = [sp]
+ 1c43ae0:    c3 ff 00 80 c0 01 	r3 = 29392896 <un_rn2 : 1c08000 >
+ 1c43ae6:    d8 ec 3a 52       	r5 = [r3+r2<<2]
+ 1c43aea:    c2 ff e0 2d 90 3a 	r2 = 982527456 <_app_xip_end+0x38875DE0 : 3a902de0 >
+ 1c43af0:    3f e5 02 02       	r0 = r0 * r2 (f)
+ 1c43af4:    3f e5 02 71       	r7 = r0 * r1 (f)
+ 1c43af8:    c0 ff 33 33 b3 3e 	r0 = 1051931443 <_app_xip_end+0x3CAA6332 : 3eb33332 >
+ 1c43afe:    3f f5 72 a0       	r10 = r7 * r0 (f)  #
+ 1c43b02:    00 22             		 r0 = [sp+8]
+ 1c43b04:    00 e1 80 05       	r0 = r0 + 1408
+ 1c43b08:    80 27             	[sp+28] = r0
+ 1c43b0a:    44 21             	r4 = 1
+ 1c43b0c:    46 20             	r6 = 0
+ 1c43b0e:    d4 e9 19 a0       	[sp+24] = r10
+ 1c43b12:    60 e0 81 04       	r0 = 0x40800000
+ 1c43b16:    b6 e8 01 00       	if (r6 != 1) {
+ 1c43b1a:    e0 e0 c0 08       		r0 = r0 + 0x600000
+                               	}
+ 1c43b1e:    60 e0 80 14       	r1 = 0x40000000
+ 1c43b22:    06 41             	if (r6 == 0) goto 2 <un_strings+0x276 : 1c43b26 >
+ 1c43b24:    01 16             	r1 = r0
+ 1c43b26:    00 27             	r0 = [sp+28]
+ 1c43b28:    00 60             	r0 = [r0+0] 
+ 1c43b2a:    3f e5 12 10       	r1 = r1 * r0 (f)
+ 1c43b2e:    c0 ff 00 a0 0c 46 	r0 = 1175232512 <_app_xip_end+0x4403D000 : 460ca000 >
+ 1c43b34:    02 16             	r2 = r0
+ 1c43b36:    91 ee 80 02       	iff (r1 u<= r2) {
+ 1c43b3a:    10 16             		r0 = r1
+                               	}
+ 1c43b3c:    c1 ff db 0f c9 40 	r1 = 1086918619 <_app_xip_end+0x3EC03FDA : 40c90fda >
+ 1c43b42:    3f e5 02 01       	r0 = r0 * r1 (f)
+ 1c43b46:    c1 ff 00 44 2c 47 	r1 = 1194083328 <_app_xip_end+0x45237400 : 472c4400 >
+ 1c43b4c:    3f e5 03 01       	r0 = r0 / r1 (f)
+ 1c43b50:    bf ea 5e f6       	call -4932 <un_co_ : 1c42810 >
+ 1c43b54:    3f e5 8f 16       	r1 = itof(r6)
+ 1c43b58:    c2 ff 34 80 37 ba 	r2 = 3124199476 <_app_xip_end+0xB82EB034 : ba378034 >
+ 1c43b5e:    3f e5 12 12       	r1 = r1 * r2 (f)
+ 1c43b62:    c2 ff 24 97 7f 3f 	r2 = 1065326372 <_app_xip_end+0x3D76C724 : 3f7f9724 >
+ 1c43b68:    3f e5 10 82       	r8 = r1 + r2 (f)
+ 1c43b6c:    3f e5 80 18       	r1 = r8 + r8 (f)
+ 1c43b70:    3f e5 12 00       	r0 = r1 * r0 (f)
+ 1c43b74:    61 f1 01 40       	r1 = r4 & 0x1  #
+ 1c43b78:    80 2e             		 [sp+56] = r0
+ 1c43b7a:    11 a7             	r1 = r1 << 7
+ 1c43b7c:    f8 e8 44 31       	r3 = sp + 324
+ 1c43b80:    31 d8             	r1 += r3  #
+ 1c43b82:    84 2b             		 [sp+44] = r4
+ 1c43b84:    d4 e9 31 90       	[sp+48] = r9
+ 1c43b88:    62 f1 01 90       	r2 = r9 & 0x1  #
+ 1c43b8c:    86 2a             		 [sp+40] = r6
+ 1c43b8e:    c0 e1 27 d0       	r13 = r2 << 7
+ 1c43b92:    62 a2             	r2 = r6 << 2
+ 1c43b94:    c7 d4             	r15 = 0  #
+ 1c43b96:    06 2d             		 r6 = [sp+52]
+ 1c43b98:    62 18             	r2 += r6
+ 1c43b9a:    b2 18             	r2 += r11
+ 1c43b9c:    00 e1 b0 25       	r0 = r2 + 1456
+ 1c43ba0:    d0 ec 0c 90       	r9 = [r0+12]
+ 1c43ba4:    d3 d8             	r3 += r13  #
+ 1c43ba6:    80 29             		 [sp+36] = r0
+ 1c43ba8:    d0 ec 00 e0       	r14 = [r0+0]
+ 1c43bac:    3f e5 82 48       	r4 = r8 * r8 (f)
+ 1c43bb0:    cb ff 5f f3 6e 3c 	r11 = 1013904223 <_app_xip_end+0x3A66235E : 3c6ef35e >
+ 1c43bb6:    e8 e0 40 f5       	r8 = r15 + 0x30000000
+ 1c43bba:    cc ff a6 9b 44 3c 	r12 = 1011129254 <_app_xip_end+0x3A3BCBA6 : 3c449ba6 >
+ 1c43bc0:    d4 e9 18 a0       	r10 = [sp+24]
+ 1c43bc4:    ed d6             	r13 = r14  #
+ 1c43bc6:    06 2e             		 r6 = [sp+56]
+ 1c43bc8:    3f e5 42 29       	r2 = r4 * r9 (f)
+ 1c43bcc:    70 16             	r0 = r7
+ 1c43bce:    3f e5 62 7d       	r7 = r6 * r13 (f)
+ 1c43bd2:    3f e5 71 22       	r2 = r7 - r2 (f)
+ 1c43bd6:    c6 ff 0d 66 19 00 	r6 = 1664525 <_resource_minimum+0x173A0C : 19660c >
+ 1c43bdc:    65 1b             	r5 *= r6
+ 1c43bde:    b5 18             	r5 += r11
+ 1c43be0:    3f e5 8f 75       	r7 = itof(r5)
+ 1c43be4:    3f e5 72 78       	r7 = r7 * r8 (f)
+ 1c43be8:    d8 ec 32 6f       	r6 = [r3+r15]
+ 1c43bec:    3f e5 72 7c       	r7 = r7 * r12 (f)
+ 1c43bf0:    3f e5 20 e7       	r14 = r2 + r7 (f)
+ 1c43bf4:    07 16             	r7 = r0
+ 1c43bf6:    3f e5 72 2e       	r2 = r7 * r14 (f)
+ 1c43bfa:    3f e5 60 22       	r2 = r6 + r2 (f)
+ 1c43bfe:    d8 ec 33 2f       	[r3+r15] = r2
+ 1c43c02:    d8 ec 12 2f       	r2 = [r1+r15]
+ 1c43c06:    3f e5 a2 6e       	r6 = r10 * r14 (f)
+ 1c43c0a:    3f e5 20 26       	r2 = r2 + r6 (f)
+ 1c43c0e:    d8 ec 13 2f       	[r1+r15] = r2
+ 1c43c12:    0f e1 04 f0       	r15 = r15 + 4
+ 1c43c16:    d9 16             	r9 = r13
+ 1c43c18:    9f f8 d4 01       	if (r15 != 128) goto -88 <un_strings+0x314 : 1c43bc4 >
+ 1c43c1c:    00 29             	r0 = [sp+36]
+ 1c43c1e:    d0 ec 01 e0       	[r0+0] = r14
+ 1c43c22:    d0 ec 0d 90       	[r0+12] = r9
+ 1c43c26:    04 2b             	r4 = [sp+44]
+ 1c43c28:    c4 21             	r4 += 1
+ 1c43c2a:    06 2a             	r6 = [sp+40]
+ 1c43c2c:    c6 21             	r6 += 1
+ 1c43c2e:    d4 e9 30 90       	r9 = [sp+48]
+ 1c43c32:    09 e1 01 90       	r9 = r9 + 1
+ 1c43c36:    cb ff d0 95 c0 01 	r11 = 29398480 <un_ru : 1c095d0 >
+ 1c43c3c:    cc ff 9a 99 99 3e 	r12 = 1050253722 <_app_xip_end+0x3C90C99A : 3e99999a >
+ 1c43c42:    86 f8 66 07       	if (r6 != 3) goto -308 <un_strings+0x262 : 1c43b12 >
+ 1c43c46:    00 20             	r0 = [sp]
+ 1c43c48:    c1 ff 00 80 c0 01 	r1 = 29392896 <un_rn2 : 1c08000 >
+ 1c43c4e:    d8 ec 1b 50       	[r1+r0<<2] = r5
+ 1c43c52:    d4 e9 04 a0       	r10 = [sp+4]
+ 1c43c56:    04 23             	r4 = [sp+12]
+ 1c43c58:    40 f0 66 01       	r0 = 358  # <build/melodee_size.ll+0x166 : 166 >
+ 1c43c5c:    02 22             		 r2 = [sp+8]
+ 1c43c5e:    d8 ec 2a 00       	r0 = [r2+r0<<2]
+ 1c43c62:    41 e0 65 01       	r1 = 357 <build/melodee_size.ll+0x164 : 164 >
+ 1c43c66:    d8 ec 2a 11       	r1 = [r2+r1<<2]
+ 1c43c6a:    c2 ff cd cc 4c 3e 	r2 = 1045220557 <_app_xip_end+0x3C43FCCC : 3e4ccccc >
+ 1c43c70:    3f e5 00 22       	r2 = r0 + r2 (f)
+ 1c43c74:    3f e5 12 82       	r8 = r1 * r2 (f)
+ 1c43c78:    e2 e0 80 c7       	r2 = r12 + 0x1000000
+ 1c43c7c:    3f e5 21 00       	r0 = r2 - r0 (f)
+ 1c43c80:    3f e5 12 90       	r9 = r1 * r0 (f)
+ 1c43c84:    41 25             	r1 = 5
+ 1c43c86:    40 16             	r0 = r4
+ 1c43c88:    bf ea 62 f0       	call -7996 <un_sj_ : 1c41d50 >
+ 1c43c8c:    c1 ff cd cc cc 3d 	r1 = 1036831949 <_app_xip_end+0x3BC3FCCC : 3dcccccc >
+ 1c43c92:    15 16             	r5 = r1
+ 1c43c94:    3f e5 02 65       	r6 = r0 * r5 (f)
+ 1c43c98:    41 26             	r1 = 6
+ 1c43c9a:    40 16             	r0 = r4
+ 1c43c9c:    bf ea 58 f0       	call -8016 <un_sj_ : 1c41d50 >
+ 1c43ca0:    3f e5 02 05       	r0 = r0 * r5 (f)
+ 1c43ca4:    41 20             	r1 = 0
+ 1c43ca6:    f8 e8 44 21       	r2 = sp + 324
+ 1c43caa:    12 18             	r2 += r1
+ 1c43cac:    d0 ec 20 38       	r3 = [r2+128]
+ 1c43cb0:    a7 d6             	r7 = r10  #
+ 1c43cb2:    22 60             		 r2 = [r2+0] 
+ 1c43cb4:    dc ec 72 41       	r4 = [++r7=r1]
+ 1c43cb8:    3f e5 32 5c       	r5 = r3 * r12 (f)
+ 1c43cbc:    3f e5 20 55       	r5 = r2 + r5 (f)
+ 1c43cc0:    3f e5 92 55       	r5 = r9 * r5 (f)
+ 1c43cc4:    3f e5 40 45       	r4 = r4 + r5 (f)
+ 1c43cc8:    3f f5 22 2c       	r2 = r2 * r12 (f)  #
+ 1c43ccc:    f4 60             		 [r7+0] = r4
+ 1c43cce:    d0 ec 70 48       	r4 = [r7+128]
+ 1c43cd2:    3f e5 30 22       	r2 = r3 + r2 (f)
+ 1c43cd6:    3f e5 82 22       	r2 = r8 * r2 (f)
+ 1c43cda:    3f e5 20 34       	r3 = r2 + r4 (f)
+ 1c43cde:    d0 ec 71 38       	[r7+128] = r3
+ 1c43ce2:    d1 ec 70 30       	r3 = [r7+256]
+ 1c43ce6:    3f e5 62 45       	r4 = r6 * r5 (f)
+ 1c43cea:    3f e5 40 33       	r3 = r4 + r3 (f)
+ 1c43cee:    d1 ec 71 30       	[r7+256] = r3
+ 1c43cf2:    d1 ec 70 38       	r3 = [r7+384]
+ 1c43cf6:    3f e5 62 42       	r4 = r6 * r2 (f)
+ 1c43cfa:    3f e5 40 33       	r3 = r4 + r3 (f)
+ 1c43cfe:    d1 ec 71 38       	[r7+384] = r3
+ 1c43d02:    d2 ec 70 30       	r3 = [r7+512]
+ 1c43d06:    3f e5 20 25       	r2 = r2 + r5 (f)
+ 1c43d0a:    3f e5 02 22       	r2 = r0 * r2 (f)
+ 1c43d0e:    3f e5 20 23       	r2 = r2 + r3 (f)
+ 1c43d12:    c1 24             	r1 += 4
+ 1c43d14:    d2 ec 71 20       	[r7+512] = r2
+ 1c43d18:    91 f8 c5 01       	if (r1 != 128) goto -118 <un_strings+0x3F6 : 1c43ca6 >
+ 1c43d1c:    00 23             	r0 = [sp+12]
+ 1c43d1e:    c0 22             	r0 += 2
+ 1c43d20:    0b ff 06 00 e9 fd 	ifs (r0 < 6) goto -1070 <un_strings+0x48 : 1c438f8 >
+ 1c43d26:    f0 e8 44 02       	sp += 580
+ 1c43d2a:    5f 04             	{pc, r15-r4} = [sp++]
+ 1c43d2c:    00 00             	nop
+ 1c43d2e:    00 00             	nop
+
+
+un_side:
+ 1c43d30:    74 04             	[--sp] = {rets, r4}
+ 1c43d32:    e2 9f             	sp += -4
+ 1c43d34:    c1 ff c8 eb c0 01 	r1 = 29420488 <un_mix2_ : 1c0ebc8 >
+ 1c43d3a:    40 21             	r0 = 1
+ 1c43d3c:    bf ea b8 fd       	call -1168 <un_strings : 1c438b0 >
+ 1c43d40:    80 14             	r1_r0 = 0
+ 1c43d42:    c2 ff e0 6d c1 01 	r2 = 29453792 <un_rw_ : 1c16de0 >
+ 1c43d48:    93 1c             	r3 = r1 + r2
+ 1c43d4a:    d0 ec 31 08       	[r3+128] = r0
+ 1c43d4e:    c1 24             	r1 += 4
+ 1c43d50:    b0 60             	[r3+0] = r0
+ 1c43d52:    91 f8 f9 01       	if (r1 != 128) goto -14 <un_side+0x18 : 1c43d48 >
+ 1c43d56:    4c 20             	r4 = 32
+ 1c43d58:    c1 ff 3c 65 c1 01 	r1 = 29451580 <un_rin_ : 1c1653c >
+ 1c43d5e:    03 f1 80 20       	r3 = r2 + 128  #
+ 1c43d62:    84 20             		 [sp] = r4
+ 1c43d64:    c0 ff 58 33 c2 01 	r0 = 29504344 <un_rv : 1c23358 >
+ 1c43d6a:    bf ea 09 e3       	call -14830 <un_reverb_block : 1c40380 >
+ 1c43d6e:    02 81             	sp += 4
+ 1c43d70:    54 04             	{pc, r4} = [sp++]
+ 1c43d72:    00 00             	nop
+ 1c43d74:    00 00             	nop
+ 1c43d76:    00 00             	nop
+ 1c43d78:    00 00             	nop
+ 1c43d7a:    00 00             	nop
+ 1c43d7c:    00 00             	nop
+ 1c43d7e:    00 00             	nop
+
+
+un_hz_motor:
+ 1c43d80:    10 04             	[--sp] = rets
+ 1c43d82:    c1 ff 0a d7 a3 3e 	r1 = 1050924810 <_app_xip_end+0x3C9B070A : 3ea3d70a >
+ 1c43d88:    3f e5 02 01       	r0 = r0 * r1 (f)
+ 1c43d8c:    bf ea 08 ec       	call -10224 <un_e2_ : 1c415a0 >
+ 1c43d90:    c1 ff 8f c2 f5 3d 	r1 = 1039516303 <_app_xip_end+0x3BECF28E : 3df5c28e >
+ 1c43d96:    3f e5 02 01       	r0 = r0 * r1 (f)
+ 1c43d9a:    00 04             	pc = [sp++]
+ 1c43d9c:    00 00             	nop
+ 1c43d9e:    00 00             	nop
+
+
+un_grind:
+ 1c43da0:    7f 04             	[--sp] = {rets, r15-r4}
+ 1c43da2:    e2 95             	sp += -44
+ 1c43da4:    c4 ff 44 71 c1 01 	r4 = 29454660 <un_ge+0x64 : 1c17144 >
+ 1c43daa:    40 63             	r0 = [r4+12] 
+ 1c43dac:    71 89             	call -46 <un_hz_motor : 1c43d80 >
+ 1c43dae:    42 62             	r2 = [r4+8] 
+ 1c43db0:    41 61             	r1 = [r4+4] 
+ 1c43db2:    44 60             	r4 = [r4+0] 
+ 1c43db4:    c3 ff 50 5a c1 01 	r3 = 29448784 <flash_ok : 1c15a50 >
+ 1c43dba:    d1 ec 3c e1       	r14 = [r3+284]
+ 1c43dbe:    d0 ec 3c 5d       	r5 = [r3+220]
+ 1c43dc2:    d1 ec 38 31       	r3 = [r3+280]
+ 1c43dc6:    80 28             	[sp+32] = r0
+ 1c43dc8:    40 20             	r0 = 0
+ 1c43dca:    00 ec 39 58       	iff (r5 u> r0) goto 114 <un_grind+0xA0 : 1c43e40 >
+ 1c43dce:    00 ec 37 38       	iff (r3 u> r0) goto 110 <un_grind+0xA0 : 1c43e40 >
+ 1c43dd2:    00 ec 35 e8       	iff (r14 u> r0) goto 106 <un_grind+0xA0 : 1c43e40 >
+ 1c43dd6:    00 ec 33 48       	iff (r4 u> r0) goto 102 <un_grind+0xA0 : 1c43e40 >
+ 1c43dda:    00 ec 31 18       	iff (r1 u> r0) goto 98 <un_grind+0xA0 : 1c43e40 >

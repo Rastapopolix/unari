@@ -355,7 +355,7 @@ EXPORT(panel) const u8 *panel(float dt)
     if (down_[B_UP] && !down_[B_SAVE] && (h_t || t_ - t_down[B_UP] > 0.4f)) { used_[B_UP] = 1; if (h_t) card(h_t, h_s, 0); else { card(PAGE[page_].name, HP[page_] ? HP[page_] : "TURN A KNOB, OR PRESS A BUTTON OR A KEY, TO READ WHAT IT DOES. NOTHING CHANGES UNTIL YOU LET GO.", 0); } }
     else if (down_[B_SAVE] && !used_[B_SAVE] && t_ - t_down[B_SAVE] > 0.5f) card("SAVE AND", H_SAVE, 0);
     else if (m >= 0) { used_[m] = 1; menu(m); }
-    else if (page_ == P_ABOUT) { char a[120]; a[0] = 0; cat(a, UN_BUILD "\nBY THEO DAINIS\nMADE WITH CLAUDE\nGPL-3.0  " UN_ID "\n"); if (load_) { cat(a, "LOAD "); cati(a, load_); cat(a, "%  H"); cati(a, cap_); cat(a, cores_ > 1 ? " 2C" : " 1C"); } else cat(a, " "); cat(a, "\nKNOB 1 RIGHT: THE\nMANUAL, THE MARK"); card("UNARI", a, 0); }
+    else if (page_ == P_ABOUT) { char a[160]; a[0] = 0; cat(a, UN_BUILD "\nBY THEO DAINIS\nMADE WITH CLAUDE\nGPL-3.0  " UN_ID "\n"); if (load_) { cat(a, "LOAD "); cati(a, load_); cat(a, "%  H"); cati(a, cap_); cat(a, cores_ > 1 ? " 2C" : " 1C"); } else cat(a, " "); cat(a, "\nKNOB 1 RIGHT: THE\nMANUAL, THE MARK"); card("UNARI", a, 0); }
     else if (page_ == P_BOOK) { book_page(); own_ink = 1; }
     else if (page_ == P_LAND) { land_page(dt); own_ink = 1; }
     else if (page_ == P_WHO) { mark_page(); own_ink = 1; }

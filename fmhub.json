@@ -1,0 +1,12 @@
+{
+  "displayname": "Unari",
+  "what": "A drone you play by tuning it. Six strings at pure ratios: pull one out of tune and it beats, bring it back and it stands still. 22 drones, from tanpuras and ragas to bowls, chant and a furnace, with strikes, echo and reverb. Plays MIDI gear, and Just Friends through a monome crow.",
+  "author": "Theo Dainis (Rastapopolix)",
+  "kinds": [
+    "synth"
+  ],
+  "play": "https://rastapopolix.github.io/unari/try/",
+  "image": "docs/img/hub-card.png",
+  "sounds": "none",
+  "color": "#FFE296"
+}

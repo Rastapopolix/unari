@@ -209,20 +209,20 @@ static SW_HOT void strings(int first, int step, float (*m)[BLOCK])
     Rng *const g_ = &rn2[first & 1];
     for (int k = 0; k < 5; k++) for (int j = 0; j < BLOCK; j++) m[k][j] = 0;
     for (int i = first; i < STRINGS; i += step) {
-        run_t *r = &ru[i]; float p[2][BLOCK + 1]; if (!r->live) continue;
-        for (int j = 0; j < BLOCK + 1; j++) p[0][j] = p[1][j] = 0;
+        run_t *r = &ru[i]; float p[2][BLOCK], w[2 * BLOCK + 2]; if (!r->live) continue;      /* w: the two sums side by side, so that the FM-1 fetches one while it multiplies */
+        for (int j = 0; j < 2 * BLOCK + 2; j++) w[j] = 0;
         for (int h = 0; h < HARM; h++) {
             osc_t *const o = &r->o[h]; if (fm_fabsf(o->a) < 1e-7f && fm_fabsf(o->da) < 1e-9f) { o->a = o->p = o->q = 0; continue; }
-            float c = o->c, s = o->s, u = o->p, v = o->q; const float k = o->k, du = 4.0f * o->dp, dv = 4.0f * o->dq; float *m_ = p[0], *d_ = p[1];
+            float c = o->c, s = o->s, u = o->p, v = o->q; const float k = o->k, du = 4.0f * o->dp, dv = 4.0f * o->dq; float *m_ = w;
             for (int j = 0; j < BLOCK; j += 4) {
-#define ONE(J) m_[J] += s * u; d_[J] += c * v; c -= k * s; s += k * c;
+#define ONE(J) m_[2 * J] += s * u; m_[2 * J + 1] += c * v; c -= k * s; s += k * c;
                 ONE(0) ONE(1) ONE(2) ONE(3)
 #undef ONE
-                u += du; v += dv; m_ += 4; d_ += 4;
+                u += du; v += dv; m_ += 8;
             }
-            *d_ += c * v; o->c = c; o->s = s; o->p = u; o->q = v; o->a += (float)BLOCK * o->da;
+            m_[1] += c * v; o->c = c; o->s = s; o->p = u; o->q = v; o->a += (float)BLOCK * o->da;
         }
-        for (int j = 0; j < BLOCK; j++) { const float a = p[0][j], b = 0.5f * (p[1][j] + p[1][j + 1]); p[0][j] = a - b; p[1][j] = a + b; }
+        for (int j = 0; j < BLOCK; j++) { const float a = w[2 * j], b = 0.5f * (w[2 * j + 1] + w[2 * j + 3]); p[0][j] = a - b; p[1][j] = a + b; }
         const float air = sj_(i, S_AIR); if (air > 0 && ge[G_AIR] > 0) for (int j = 0; j < 3; j++) {      /* AIR: noise through its own pitches */
             const float f = r->f * (j == 0 ? 2.0f : j == 1 ? 4.0f : 7.0f), rr = 0.9984f - 0.0007f * (float)j, co = 2.0f * rr * co_(TWO_PI * (f > 9000.0f ? 9000.0f : f) / SR), g = 0.0011f * air * ge[G_AIR]; float a = r->r1[j], b = r->r2[j];
             for (int q = 0; q < BLOCK; q++) { const float o = co * a - rr * rr * b + 0.012f * rng_f(g_); b = a; a = o; p[j & 1][q] += g * o; p[1 - (j & 1)][q] += 0.35f * g * o; } r->r1[j] = a; r->r2[j] = b; }

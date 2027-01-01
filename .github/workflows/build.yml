@@ -90,6 +90,20 @@ jobs:
           f=$(find pkg -name 'unari*.fwsc' | head -1); [ -n "$f" ]
           cp "$f" site/unari.fwsc
           printf '{"build":"%s","commit":"%s","builtAt":"%s"}\n' "$GITHUB_RUN_NUMBER" "$GITHUB_SHA" "$(date -u '+%Y-%m-%d %H:%M UTC')" > site/build.json
+      # The latest release (release.yml) beside the newest build: the install page offers it first. None yet: nothing. Any other trouble fails here, so that a site without the release can't go live
+      - name: The latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag=$(gh api "repos/$GH_REPO/releases?per_page=30" --jq '[.[] | select((.draft or .prerelease) | not) | select(.tag_name | test("^v[0-9]"))][0].tag_name // ""')
+          [ -n "$tag" ] || { echo "no release yet"; exit 0; }
+          v=${tag#v}; f="unari-$v.fwsc"
+          # (made on GitHub's page, a release has no package until release.yml is done, which then runs this again)
+          [ "$(gh api "repos/$GH_REPO/releases/tags/$tag" --jq "[.assets[] | select(.name == \"$f\")] | length")" = 1 ] || { echo "no $f on $tag yet"; exit 0; }
+          mkdir -p site/release && gh release download "$tag" --pattern "$f" --output site/release/unari.fwsc
+          printf '{"version":"%s","file":"%s","date":"%s","commit":"%s"}\n' "$v" "$f" "$(gh api "repos/$GH_REPO/releases/tags/$tag" --jq '.published_at[:10]')" "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" > site/release/release.json
+          cat site/release/release.json
       # (here, not in the job below: there the deploy can look for it before GitHub lists it, and a second try finds two)
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }

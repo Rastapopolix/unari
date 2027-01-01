@@ -98,7 +98,16 @@ jobs:
     runs-on: ubuntu-22.04
     concurrency: pages
     permissions:
+      contents: read
       pages: write
       id-token: write
     steps:
-      - uses: actions/deploy-pages@v4
+      # Merges close together build side by side, and the slowest would go live last: Build 58 over 62 (2027-01-01). Only the newest main goes live
+      - id: newest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          now=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" -q .sha)
+          if [ "$now" = "$GITHUB_SHA" ]; then echo "yes=1" >> "$GITHUB_OUTPUT"; else echo "::notice title=Not the newest::main is at ${now::7}, this is ${GITHUB_SHA::7}: left to the newer build"; fi
+      - if: steps.newest.outputs.yes == '1'
+        uses: actions/deploy-pages@v4

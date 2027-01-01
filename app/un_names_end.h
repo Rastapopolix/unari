@@ -988,6 +988,8 @@
 #pragma pop_macro("drone_made")
 #undef drone_t
 #pragma pop_macro("drone_t")
+#undef duck_
+#pragma pop_macro("duck_")
 #undef due
 #pragma pop_macro("due")
 #undef due_
@@ -1542,6 +1544,8 @@
 #pragma pop_macro("rng_f")
 #undef rng_u
 #pragma pop_macro("rng_u")
+#undef room_
+#pragma pop_macro("room_")
 #undef rosette
 #pragma pop_macro("rosette")
 #undef ru

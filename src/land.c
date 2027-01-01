@@ -1,5 +1,6 @@
 /* The landscape (GLO), and the maker's mark. After Tessera's: it is to look at, it changes nothing, and what moves says something:
- *   the lines on the water   the six strings, A the farthest: one swells and falls as its string beats, and lies flat when it is pure. None: the string is off
+ *   the lines on the water   the six strings, A the farthest: waves run along one as its string beats, a crest a beat, and a pluck sends ripples out both ways.
+ *                            It lies flat when the string is pure and has rung out. None: the string is off
  *   a falling leaf           a string was plucked, or a chant or a horn took a breath. It is that string's ink, and lands on its line
  *   a ring on the water      something was struck (SEQ): A to the left, B to the right
  *   the morning star         small while a string beats; when every string is pure it opens, and more stars come out
@@ -21,8 +22,8 @@ static void land_step(float dt)
 {
     int on = 0, pure = 1; ld_.since += dt;
     for (int i = 0; i < STRINGS; i++) {
-        const run_t *r = &ru[i]; const float b = fm_fabsf(beat_now(i)), want = !r->live || r->still ? 0.0f : 0.9f + 1.1f * fm_sqrtf(b > 2.4f ? 2.4f : b), k = dt * 0.9f > 1.0f ? 1.0f : dt * 0.9f;
-        ld_.a[i] += (want - ld_.a[i]) * k; ld_.ph[i] += dt * (b > 2.5f ? 2.5f : b); if (ld_.ph[i] > 64.0f) ld_.ph[i] -= 64.0f;
+        const run_t *r = &ru[i]; const float b = fm_fabsf(beat_now(i)), want = !r->live || r->still ? 0.0f : hr_[i] * (0.9f + 1.1f * fm_sqrtf(b > 2.4f ? 2.4f : b)), k = dt * 0.9f > 1.0f ? 1.0f : dt * 0.9f;
+        ld_.a[i] += (want - ld_.a[i]) * k; ld_.ph[i] += dt * hr_[i] * (b > 2.5f ? 2.5f : b); if (ld_.ph[i] > 64.0f) ld_.ph[i] -= 64.0f;
         if (r->live) { on++; pure &= r->still; if (ld_.since > 2.2f && (r->t < ld_.t[i] - 0.01f || (breathes(st.s[i][S_SOUND]) && r->bp < ld_.bp[i] - 0.5f))) for (int q = 0; q < LEAVES; q++) if (!ld_.leaf[q].on) {
             ld_.leaf[q].on = 1; ld_.leaf[q].i = (u8)i; ld_.leaf[q].t = 0; ld_.leaf[q].x = 50.0f + 6.0f * (float)i; ld_.leaf[q].y = 25.0f - 1.2f * (float)i; ld_.since = 0; break; } }
         ld_.t[i] = r->t; ld_.bp[i] = r->bp;
@@ -30,6 +31,8 @@ static void land_step(float dt)
     ld_.calm += on >= 2 && pure ? dt / 4.0f : -dt / 1.5f; ld_.calm = ld_.calm < 0 ? 0 : ld_.calm > 1.0f ? 1.0f : ld_.calm;
     for (int q = 0; q < LEAVES; q++) if (ld_.leaf[q].on && (ld_.leaf[q].t += dt) > 14.0f) ld_.leaf[q].on = 0;
 }
+/* d from where it was plucked, out: how far the ripples have come */
+static float ripple_(float h, float d, float out, float t) { const float e = (out - d) * 0.08f; return e <= 0 ? 0 : h * (e < 1.0f ? e : 1.0f) * sin1(d * 0.055f - 1.5f * t + 64.0f); }
 static void land_page(float dt)
 {
     /* the stars: the first SOME are always out, the rest come as the strings come to rest */
@@ -55,8 +58,8 @@ static void land_page(float dt)
     for (int y = LINE + 1; y < N; y++) { const int d = y - LINE, s = LINE - d * 27 / 20; if (s < 0) break; if ((y & 1) && d > 14) continue;      /* upside down in the water, fainter as it goes down */
         const int off = (int)(wob * (0.5f + 0.05f * (float)d) * sin1((float)d * 0.111f + t_ * 0.3f) + 64.5f) - 64;
         for (int x = 0; x < N; x++) { const int q = x + off, v = q < 0 || q >= N ? 0 : px[s * N + q]; if (day_) { if (v == 8 || (v == 13 && x > 80)) cell(x, y, 13); else if (v && v != 15 && (v != 12 || d < 14)) cell(x, y, 15); } else if (v == 7) cell(x, y, 14); else if (v == 8) cell(x, y, d < 22 ? 13 : 15); else if (v == 9) cell(x, y, d < 10 ? 13 : 15); else if (v == 10 || v == 12) cell(x, y, 15); } }
-    for (int i = 0; i < STRINGS; i++) { if (!ru[i].live) continue; const float w = 0.052f - 0.005f * (float)i, a = ld_.a[i] * sin1(ld_.ph[i] * 0.5f);      /* full twice a turn: as often as it beats */
-        for (int x = 0; x < N; x++) { if (sin1((float)x * 0.0143f * (1.0f + 0.13f * (float)i) + 0.33f * (float)i) + 0.6f * sin1((float)x * 0.0334f + 0.16f * (float)i) > 0.95f) continue; cell(x, (int)((float)WATER_[i] + 0.5f + a * sin1((float)x * w)), i + 1); } }
+    for (int i = 0; i < STRINGS; i++) { if (!ru[i].live) continue; const float w = 0.034f - 0.003f * (float)i, near = 0.7f + 0.1f * (float)i, a = ld_.a[i] * near, t = ru[i].t, h = t < 6.0f ? 3.4f * near * ru[i].hit * ex_(-0.7f * t) : 0, from = 55.5f + 6.0f * (float)i, out = 4.0f + 42.0f * t;      /* the pluck's ripples: from where its leaf lands */
+        for (int x = 0; x < N; x++) { if (sin1((float)x * 0.0143f * (1.0f + 0.13f * (float)i) + 0.33f * (float)i) + 0.6f * sin1((float)x * 0.0334f + 0.16f * (float)i) > 0.95f) continue; cell(x, (int)((float)WATER_[i] + 0.5f + a * sin1((float)x * w - ld_.ph[i] + 64.0f) + (h > 0.05f ? ripple_(h, fm_fabsf((float)x - from), out, t) : 0)), i + 1); } }
     for (u32 k = 0; k < 6 && k < shown_n; k++) { const u32 z = (shown_n - 1 - k) % SHOWN; const float a = (float)(tick_ - shown_[z].at) * (float)BLOCK / SR, r = 2.0f + 13.0f * a, v = shown_[z].v; if (a > 1.6f * v + 0.3f) continue; const int x0 = shown_[z].lane ? 78 : 22, y0 = shown_[z].lane ? 104 : 97;
         for (int j = 0; j < 160; j += a > 0.9f ? 3 : a > 0.45f ? 2 : 1) cell((int)((float)x0 + r * sin1((float)j / 160.0f + 0.25f)), (int)((float)y0 + 0.5f + 0.26f * r * sin1((float)j / 160.0f)), a < 0.5f ? 7 : 14); }
     for (int q = 0; q < LEAVES; q++) if (ld_.leaf[q].on) {   /* slowly, side to side; where it lands a ring, and it floats off */

@@ -250,6 +250,9 @@
 #pragma push_macro("GE_N")
 #undef GE_N
 #define GE_N un_GE_N
+#pragma push_macro("GE_STAY")
+#undef GE_STAY
+#define GE_STAY un_GE_STAY
 #pragma push_macro("GL_ONE")
 #undef GL_ONE
 #pragma push_macro("GONG")
@@ -840,6 +843,9 @@
 #pragma push_macro("P_RAGA")
 #undef P_RAGA
 #define P_RAGA un_P_RAGA
+#pragma push_macro("P_SET")
+#undef P_SET
+#define P_SET un_P_SET
 #pragma push_macro("P_SHIM")
 #undef P_SHIM
 #define P_SHIM un_P_SHIM
@@ -1025,6 +1031,9 @@
 #define SP un_SP
 #pragma push_macro("SR")
 #undef SR
+#pragma push_macro("STAY_")
+#undef STAY_
+#define STAY_ un_STAY_
 #pragma push_macro("STRINGS")
 #undef STRINGS
 #define STRINGS un_STRINGS
@@ -2518,9 +2527,12 @@
 #pragma push_macro("st")
 #undef st
 #define st un_st
-#pragma push_macro("stay_")
-#undef stay_
-#define stay_ un_stay_
+#pragma push_macro("stay_from")
+#undef stay_from
+#define stay_from un_stay_from
+#pragma push_macro("stay_old")
+#undef stay_old
+#define stay_old un_stay_old
 #pragma push_macro("step_of")
 #undef step_of
 #define step_of un_step_of

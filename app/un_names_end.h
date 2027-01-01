@@ -172,6 +172,8 @@
 #pragma pop_macro("GE_MMODE")
 #undef GE_N
 #pragma pop_macro("GE_N")
+#undef GE_STAY
+#pragma pop_macro("GE_STAY")
 #undef GL_ONE
 #pragma pop_macro("GL_ONE")
 #undef GONG
@@ -576,6 +578,8 @@
 #pragma pop_macro("P_PRESETS")
 #undef P_RAGA
 #pragma pop_macro("P_RAGA")
+#undef P_SET
+#pragma pop_macro("P_SET")
 #undef P_SHIM
 #pragma pop_macro("P_SHIM")
 #undef P_SPACE
@@ -710,6 +714,8 @@
 #pragma pop_macro("SP")
 #undef SR
 #pragma pop_macro("SR")
+#undef STAY_
+#pragma pop_macro("STAY_")
 #undef STRINGS
 #pragma pop_macro("STRINGS")
 #undef SW_INLINE
@@ -1712,8 +1718,10 @@
 #pragma pop_macro("sounds_like")
 #undef st
 #pragma pop_macro("st")
-#undef stay_
-#pragma pop_macro("stay_")
+#undef stay_from
+#pragma pop_macro("stay_from")
+#undef stay_old
+#pragma pop_macro("stay_old")
 #undef step_of
 #pragma pop_macro("step_of")
 #undef stretch_of

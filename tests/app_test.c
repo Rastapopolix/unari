@@ -25,7 +25,7 @@ static void turn_(unsigned r, int d) { static const uint8_t E[7] = {0, 1, 6, 2, 
 static int strings_(void) { int n = 0, i; for (i = 0; i < un_STRINGS; i++) n += un_st.on[i]; return n; }
 static char got[2000]; static void crow_read(void) { unsigned n = 0, k; while (n < 1900 && (k = crow_take((uint8_t *)got + n, 64))) n += k; got[n] = 0; }
 static int says(const char *s) { return !strcmp(un_word_, s); }
-static void power_on(void) { memset(un_slot_used, 0, sizeof un_slot_used); memset(un_slots_, 0, sizeof un_slots_); un_look_ = un_day_ = un_stay_ = 0; un_play_ = 0; app_boot_storage(); app_boot_state(); app_master(1024); run_(200); }
+static void power_on(void) { memset(un_slot_used, 0, sizeof un_slot_used); memset(un_slots_, 0, sizeof un_slots_); un_look_ = un_day_ = 0; un_gr_[un_GE_STAY] = 2; un_play_ = 0; app_boot_storage(); app_boot_state(); app_master(1024); run_(200); }
 static void silent_(void) { unsigned i; for (i = 0; i < un_STRINGS; i++) { un_st.on[i] = 0; un_ru[i].live = 0; } un_play_ = 0; un_delay_purge(&un_dl); un_reverb_init(&un_rv); memset(un_rin_, 0, sizeof un_rin_); memset(un_rw_, 0, sizeof un_rw_); }
 #define BK_OK(w, v) ok(w, v)
 #define BK_SECTOR (nor + 0xF9000)
@@ -52,7 +52,7 @@ int main(void)
     press(un_B_HOME); for (i = 0; i < 8; i++) { fm1_in.enc_steps[3] = 1; app_frame(fm1_ms += 8); } ok("a quick turn of a short knob: a step a click", un_st.g[un_G_TONE] >= 0 && un_st.g[un_PAGE[0].k[1]] <= un_GP[un_PAGE[0].k[1]].max);
     for (i = 0; i < un_MADES; i++) { un_made_load((int)i); peak = 0; run_(900); if (!(peak < 1.f)) break; } ok("every drone, never past full", i == un_MADES && !over);
     ok("every harmonic at half load", un_cap_ == 32); pct = 105; run_(400); ok("over the limit: fewer", un_cap_ == 8); rms(); run_(500); ok("  and it sounds on", rms() > .02f); pct = 50; run_(30000); ok("  they come back", un_cap_ == 32);
-    press(un_B_GLO); turn_(0, 1); turn_(0, 1); turn_(0, 1); turn_(0, 1); turn_(0, 1); turn_(0, 1); turn_(0, 1); run_(200); ok("ABOUT", un_page_ == un_P_ABOUT && un_load_ > 0); press(un_B_HOME);
+    press(un_B_GLO); { int k; for (k = 0; k < 20 && un_page_ != un_P_ABOUT; k++) turn_(0, 1); } run_(200); ok("ABOUT", un_page_ == un_P_ABOUT && un_load_ > 0); press(un_B_HOME);
     hold(un_B_SAVE); press(un_B_GLO); let(un_B_SAVE); run_(2000); ok("SAVE + GLO: day", un_day_ && scr[239 * 240 + 120] != 0); hold(un_B_SAVE); press(un_B_GLO); let(un_B_SAVE);
     { int o = un_oct_; hold(un_B_UP); run_(700); key(3, 40); let(un_B_UP); ok("OCT+ held: help, and nothing changes", un_oct_ == o); press(un_B_UP); ok("  tapped, an octave", un_oct_ == o + 1); }
     press(un_B_SAVE); turn_(3, -40); turn_(5, 1); turn_(5, 1); ok("SAVE: one turn asks", !un_slot_used[0]); run_(400); turn_(5, 1); { const unsigned w = writes; ok("  the next keeps it", un_slot_used[0]); peak = 0; run_(40); run_(400); ok("  and it is written, the sound down first", writes == w + 1 && !astray && says("SAVED") && heard_at_write < 1e-3f); rms(); run_(600); ok("  the drone sounds on", rms() > .02f && una_fade == 1.0f); }

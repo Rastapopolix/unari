@@ -9,7 +9,7 @@ static void kp_out(void)
 {
     uint32_t a = kp_part(1); kp_b(G_N); kp_b(S_N); kp_b(STRINGS);
     for (int i = 0; i < SLOTS; i++) if (slot_used[i]) { const drone_t *d = &slots_[i]; kp_b(i); for (int k = 0; k < G_N; k++) kp_b(d->g[k]); for (int s = 0; s < STRINGS; s++) for (int k = 0; k < S_N; k++) kp_b(d->s[s][k]); for (int s = 0; s < STRINGS; s++) kp_b(d->on[s]); for (int s = 0; s < STRINGS; s++) kp_b(d->twin[s]); }
-    kp_end(a); a = kp_part(2); kp_b(look_); kp_b(day_); kp_b(stay_); kp_end(a); a = kp_part(3); for (int k = 0; k < GE_N; k++) kp_b(gr_[k]); kp_end(a);
+    kp_end(a); a = kp_part(2); kp_b(look_); kp_b(day_); kp_b(stay_old()); kp_end(a); a = kp_part(3); for (int k = 0; k < GE_N; k++) kp_b(gr_[k]); kp_end(a);
 }
 static void kp_in(int tag, const uint8_t *d, uint32_t n)
 {
@@ -24,7 +24,7 @@ static void kp_in(int tag, const uint8_t *d, uint32_t n)
             slot_used[d[0]] = 1;
         }
     }
-    if (tag == 2 && n >= 3) { look_ = (u8)(d[0] % LOOKS); day_ = d[1] == 1; stay_ = (u8)(d[2] % 3); }
+    if (tag == 2 && n >= 3) { look_ = (u8)(d[0] % LOOKS); day_ = d[1] == 1; stay_from(d[2] % 3); }
     if (tag == 3) { for (u32 k = 0; k < n && k < GE_N; k++) if (k != GE_HOST) gr_[k] = (i16)lim(d[k], 0, GEP[k].max); gear_put(); }
 }
 static u8 lazy_;                                              /* something small waits for silence */

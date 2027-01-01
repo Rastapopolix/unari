@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * The whole FM-1 firmware on the PC (tests/app_host.py): booted, played from the matrix, its sound and screen read back. After Strofa's. There is
  * no second core here, so this one does its part too, as the FM-1 does when that core is away. */
+#include <math.h>
 #include <stdio.h>
 #include <sys/mman.h>
 static unsigned writes, astray; unsigned sim_room = 100000; static unsigned char nor[0x100000]; static float heard_at_write;      /* the flash; astray: a write outside the sector, or in its last 256 bytes */
@@ -76,6 +77,11 @@ int main(void)
     { /* MIDI out, by USB to a computer: a channel a string */
         unsigned ons = 0, bends = 0, rpn = 0, chans = 0; usb.config = 1; mo_r = mo_w; run_(200); mo_r = mo_w; un_gear_set(un_GE_MIDI, 1); run_(400); for (; mo_r != mo_w; mo_r++) { const uint32_t q = midi_out_q[mo_r % (sizeof midi_out_q / sizeof *midi_out_q)], s = q >> 12 & 15u; ons += s == 9u; bends += s == 14u; rpn += s == 11u; if (s == 9u) chans |= 1u << (q >> 8 & 15u); }
         ok("MIDI out: a note a string, each on its channel, after its bend range", ons == 4 && chans == 15u && rpn == 36u && bends >= 6u); un_gear_set(un_GE_MIDI, 0); run_(80); ons = 0; for (; mo_r != mo_w; mo_r++) ons += (midi_out_q[mo_r % (sizeof midi_out_q / sizeof *midi_out_q)] >> 12 & 15u) == 8u; ok("  off: let go", ons == 4); usb.config = 0; }
+    /* one oscillator, two sides (strings.c): each side at its own pitch, a hair apart, and as strong as the other however far they have drifted */
+    { double re[2][2] = {{0}}, im[2][2] = {{0}}, d, want; const un_drone_t was = un_st; int k, j, w; float f; static float m[5][32]; un_hush(); un_play_ = 0; for (k = 0; k < 6; k++) un_st.on[k] = k == 0; un_st.s[0][un_S_SOUND] = un_SINE; un_st.s[0][un_S_OCT] = 4; un_st.s[0][un_S_PAN] = 10; un_st.s[0][un_S_GLIDE] = 0; un_ge[un_G_SDEP] = un_ge[un_G_AIR] = un_ge[un_G_SHD] = 0; un_ru[0].f = 0; un_ru[0].live = 0;
+      for (k = 0; k < 9 * 1378; k++) { un_control(); un_strings(0, 2, m); f = un_ru[0].f; w = k >= 2 * 1378 && k < 3 * 1378 ? 0 : k >= 8 * 1378 ? 1 : -1; if (w >= 0) for (j = 0; j < 32; j++) { const double t = 6.283185307179586 * f * (k * 32.0 + j) / 44100.0, l = (m[0][j] - 0.3 * m[1][j]) / 0.91, r = (m[1][j] - 0.3 * m[0][j]) / 0.91; re[w][0] += l * cos(t); im[w][0] += l * sin(t); re[w][1] += r * cos(t); im[w][1] += r * sin(t); } }
+      d = (atan2(re[1][1], im[1][1]) - atan2(re[1][0], im[1][0])) - (atan2(re[0][1], im[0][1]) - atan2(re[0][0], im[0][0])); want = 6.283185307179586 * f * 0.00032 * 6.0 * 1378 * 32 / 44100.0; d = remainder(d - want, 6.283185307179586); printf("     at %.1f Hz, off by %.5f of a turn in 6 s; strengths %.5f and %.5f\n", f, d / 6.283185307179586, hypot(re[0][1], im[0][1]) / hypot(re[0][0], im[0][0]), hypot(re[1][1], im[1][1]) / hypot(re[1][0], im[1][0]));
+      ok("the two sides, each at its own pitch", fabs(d) < 0.02); ok("  and as strong as each other", fabs(hypot(re[0][1], im[0][1]) / hypot(re[0][0], im[0][0]) - 1) < 0.003 && fabs(hypot(re[1][1], im[1][1]) / hypot(re[1][0], im[1][0]) - 1) < 0.003); un_st = was; un_hush(); run_(40); }
     app_quiet(); peak = 0; run_(600); peak = 0; un_reverb_init(&un_rv); run_(40); peak = 0; run_(300);  ok("an update: silence", strings_() == 0 && peak < .01f);
     un_made_load(0); for (i = 0; i < 6000; i++) { r = r * 1103515245u + 12345u; switch (r >> 28 & 3) { case 0: { unsigned b = (r >> 8) % 14; if (fm1_in.buttons >> ID[b] & 1) let(b); else hold(b); break; } case 1: fm1_in.enc_steps[(r >> 8) % 7] = (int16_t)((int)(r >> 16 & 7) - 3); app_frame(fm1_ms += 40); break; default: { unsigned k = (r >> 8) % 27; if (fm1_in.notes >> k & 1) fm1_in.notes &= ~(1u << k); else { fm1_in.notes |= 1u << k; fm1_in.notes_pressed |= 1u << k; } app_frame(fm1_ms += 40); } } if (!(i & 3)) audio(20); }
     ok("6000 random presses, never past full", !over); ok("every write in its own place", !astray); puts(bad ? "FAILED" : "OK"); return bad;

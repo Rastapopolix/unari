@@ -1,8 +1,11 @@
 /* The sound: six strings, each a bank of 32 harmonics, every one a pair a hair apart, one a side. A sound is only how loud each harmonic is, and how
  * that moves (amp). Two harmonics of each string are worked out again every block, so all of them every 16 (11 ms), and glide between.
  * Then MOTOR, GRIND and FILTER over them all, Reel's chorus, echo, reverb and tape. Part of unari.c's unit. */
-typedef struct { float c, s, cw, sw, a, da; } osc_t;
-typedef struct { osc_t o[2][HARM]; float f, df, env, t, hit, gain, pan, lift, turn, mph, bp, br, r1[3], r2[3]; u8 live, held, temp, still; } run_t;      /* f: where it is now, df: that from pure. live: sounding, or dying away */
+/* One point going round a circle does for both sides. They are f0 x 0.99984 and x 1.00016, so the one is as far behind the middle as the other is ahead, z, which grows slowly:
+ * sin(x - z) and sin(x + z) are sin x cos z -+ cos x sin z. s is sin x; c is cos x half a sample early, which makes going round two multiplies, not four (k = 2 sin(w / 2));
+ * strings() puts the half sample back, for all of a string's harmonics at once. ch: cos(w / 2). p, q: a cos z and a sin z / ch, and dp, dq how they move, a sample */
+typedef struct { float a, da, c, s, k, ch, z, p, q, dp, dq; } osc_t;
+typedef struct { osc_t o[HARM]; float f, df, env, t, hit, gain, pan, lift, turn, mph, bp, br, r1[3], r2[3]; u8 live, held, temp, still; } run_t;      /* f: where it is now, df: that from pure. live: sounding, or dying away */
 static run_t ru[STRINGS];
 static float lv_[HARM][5], ph_[HARM], pk_[HARM];             /* powers of a harmonic's number, and where it shimmers from */
 static float rg_[STRINGS][HARM];                             /* what a strike has woken in them (strike.c) */
@@ -123,7 +126,7 @@ static int plucky(int k) { return k == TANPURA || (k >= BOWL && k <= SANTOOR); }
 static float hit_[STRINGS];                                   /* how hard each was plucked since Just Friends last heard (jf.c) */
 static u8 strk_[STRINGS];                                     /* how many times each has begun to sound, round and round: for crow and MIDI (gear.c) */
 static void pluck(int i, float v) { hit_[i] = v; strk_[i]++; ru[i].t = 0; ru[i].hit = v; if (!plucky(st.s[i][S_SOUND])) ru[i].lift = 0.8f * v; }
-static void string_on(int i) { run_t *r = &ru[i]; if (!r->live) { strk_[i]++; memset(r->o, 0, sizeof r->o); for (int e = 0; e < 2; e++) for (int h = 0; h < HARM; h++) r->o[e][h].c = r->o[e][h].cw = 1; r->env = 0; r->f = 0; r->t = 99; r->hit = 0; r->live = 1; r->br = 1; r->bp = st.s[i][S_SOUND] == SHO ? 0 : 0.37f * (float)i - (float)(int)(0.37f * (float)i); r->pan = 0.05f * (float)st.s[i][S_PAN]; } }
+static void string_on(int i) { run_t *r = &ru[i]; if (!r->live) { strk_[i]++; memset(r->o, 0, sizeof r->o); for (int h = 0; h < HARM; h++) r->o[h].c = r->o[h].ch = 1; r->env = 0; r->f = 0; r->t = 99; r->hit = 0; r->live = 1; r->br = 1; r->bp = st.s[i][S_SOUND] == SHO ? 0 : 0.37f * (float)i - (float)(int)(0.37f * (float)i); r->pan = 0.05f * (float)st.s[i][S_PAN]; } }
 static void sound_init(void)
 {
     for (int h = 0; h < HARM; h++) { const float n = (float)(h + 1); lv_[h][0] = 1.0f / n; lv_[h][1] = fm_powf(n, -0.85f); lv_[h][2] = fm_powf(n, -0.8f); lv_[h][3] = fm_powf(n, -0.6f); lv_[h][4] = fm_powf(n, -0.55f);
@@ -193,7 +196,10 @@ static SW_HOT void control(void)
         const float stc = sj_(i, S_STR), sta = stretch_of(s[S_SOUND]), B = (jx_ < 1.0f && jo_.on[i] ? st.on[i] ? stretch_of(jo_.s[i][S_SOUND]) + (sta - stretch_of(jo_.s[i][S_SOUND])) * jq_ : stretch_of(jo_.s[i][S_SOUND]) : sta) + 0.00018f * stc * stc, f0 = r->f * (0.25f + 0.75f * brake_) * (cents != 0 ? e2_(cents / 1200.0f) : 1.0f), b1 = 1.0f / (1.0f + B);
         for (u32 h = g; h < HARM; h += 16) {
             const float n = (float)(h + 1), f = f0 * n * (B > 0 ? fm_sqrtf((1.0f + B * n * n) * b1) : 1.0f); float a = amp(i, (int)h, f); if (dest == 1) a *= ex_(-0.00045f * f * sd * (1.0f - sw));
-            for (int e = 0; e < 2; e++) { osc_t *o = &r->o[e][h]; const float w = f > 20000.0f ? 0 : TWO_PI * f * (e ? 1.00016f : 0.99984f) / SR, q = 1.5f - 0.5f * (o->c * o->c + o->s * o->s); o->c *= q; o->s *= q; o->cw = co_(w); o->sw = si_(w); o->da = (a - o->a) * (1.0f / (16.0f * (float)BLOCK)); } }
+            { osc_t *o = &r->o[h]; const float w = f > 20000.0f ? 0 : TWO_PI * f / SR, sh = si_(0.5f * w), ch_ = co_(0.5f * w); const float x = o->s; float y = (o->c - 0.5f * o->k * x) / o->ch;
+                const float q = 1.5f - 0.5f * (x * x + y * y); y *= q; o->s = x * q; o->k = 2.0f * sh; o->ch = ch_; o->c = y * ch_ + o->s * sh;      /* its place kept as the pitch moves */
+                if (a > 0 || o->a > 0) o->z += w * (0.00016f * 16.0f * (float)BLOCK); if (o->z > TWO_PI) o->z -= TWO_PI;      /* (not while it is silent: it stands still then) */
+                o->da = (a - o->a) * (1.0f / (16.0f * (float)BLOCK)); o->dp = (a * co_(o->z) - o->p) * (1.0f / (16.0f * (float)BLOCK)); o->dq = (a * si_(o->z) / ch_ - o->q) * (1.0f / (16.0f * (float)BLOCK)); } }
     }
 }
 /* strings first, first + step, ..: added into m, a sum of its own for each core: L, R (dry), their sends to the echo, L and R, and to the reverb */
@@ -203,15 +209,20 @@ static SW_HOT void strings(int first, int step, float (*m)[BLOCK])
     Rng *const g_ = &rn2[first & 1];
     for (int k = 0; k < 5; k++) for (int j = 0; j < BLOCK; j++) m[k][j] = 0;
     for (int i = first; i < STRINGS; i += step) {
-        run_t *r = &ru[i]; float p[2][BLOCK]; if (!r->live) continue;
-        for (int e = 0; e < 2; e++) { float *q = p[e]; for (int j = 0; j < BLOCK; j++) q[j] = 0;
-            for (int h = 0; h < HARM; h++) { osc_t *o = &r->o[e][h]; float c = o->c, s = o->s, a = o->a, x; const float cw = o->cw, sw = o->sw, da = o->da; if (fm_fabsf(a) < 1e-7f && fm_fabsf(da) < 1e-9f) { o->a = 0; continue; }
-                for (int j = 0; j < BLOCK; j += 4) {
-#define ONE(J) q[J] += s * a; a += da; x = c * cw - s * sw; s = c * sw + s * cw; c = x;
-                    ONE(j) ONE(j + 1) ONE(j + 2) ONE(j + 3)
+        run_t *r = &ru[i]; float p[2][BLOCK + 1]; if (!r->live) continue;
+        for (int j = 0; j < BLOCK + 1; j++) p[0][j] = p[1][j] = 0;
+        for (int h = 0; h < HARM; h++) {
+            osc_t *const o = &r->o[h]; if (fm_fabsf(o->a) < 1e-7f && fm_fabsf(o->da) < 1e-9f) { o->a = o->p = o->q = 0; continue; }
+            float c = o->c, s = o->s, u = o->p, v = o->q; const float k = o->k, du = 4.0f * o->dp, dv = 4.0f * o->dq; float *m_ = p[0], *d_ = p[1];
+            for (int j = 0; j < BLOCK; j += 4) {
+#define ONE(J) m_[J] += s * u; d_[J] += c * v; c -= k * s; s += k * c;
+                ONE(0) ONE(1) ONE(2) ONE(3)
 #undef ONE
-                }
-                o->c = c; o->s = s; o->a = a; } }
+                u += du; v += dv; m_ += 4; d_ += 4;
+            }
+            *d_ += c * v; o->c = c; o->s = s; o->p = u; o->q = v; o->a += (float)BLOCK * o->da;
+        }
+        for (int j = 0; j < BLOCK; j++) { const float a = p[0][j], b = 0.5f * (p[1][j] + p[1][j + 1]); p[0][j] = a - b; p[1][j] = a + b; }
         const float air = sj_(i, S_AIR); if (air > 0 && ge[G_AIR] > 0) for (int j = 0; j < 3; j++) {      /* AIR: noise through its own pitches */
             const float f = r->f * (j == 0 ? 2.0f : j == 1 ? 4.0f : 7.0f), rr = 0.9984f - 0.0007f * (float)j, co = 2.0f * rr * co_(TWO_PI * (f > 9000.0f ? 9000.0f : f) / SR), g = 0.0011f * air * ge[G_AIR]; float a = r->r1[j], b = r->r2[j];
             for (int q = 0; q < BLOCK; q++) { const float o = co * a - rr * rr * b + 0.012f * rng_f(g_); b = a; a = o; p[j & 1][q] += g * o; p[1 - (j & 1)][q] += 0.35f * g * o; } r->r1[j] = a; r->r2[j] = b; }
@@ -223,7 +234,9 @@ static float dr_, fb_, mo_;
 static SW_HOT void grind(float *L, float *R)                         /* MOTOR's throb, then DRIVE with a loop round it. Strings in tune thicken; out of tune they growl at the beat.
  * The loop's gain is FDBK's alone (lo: DRIVE's is divided out). With DRIVE's in it, a little of both ran away into plain noise */
 {
-    const float hz = hz_motor(ge[G_MRATE]); u32 d1 = 10729u, d2 = 8047u;
+    const float hz = hz_motor(ge[G_MRATE]);
+    if (dr_ <= 0 && fb_ <= 0 && mo_ <= 0 && ge[G_DRIVE] <= 0 && ge[G_GFB] <= 0 && ge[G_MOT] <= 0) { mot_ += (float)BLOCK * hz * (1.0f + 0.15f * fm_fabsf(gl_lp[0])) / SR; if (mot_ >= 1.0f) mot_ -= 1.0f; return; }      /* all off: only MOTOR goes round, for the strikes */
+    u32 d1 = 10729u, d2 = 8047u;
     for (int j = 0; j < BLOCK; j++) {
         float x = L[j], y = R[j], m, w; dr_ += (k20(ge[G_DRIVE]) - dr_) * 0.0008f; fb_ += (0.55f * k20(ge[G_GFB]) - fb_) * 0.0008f; mo_ += (0.8f * k20(ge[G_MOT]) - mo_) * 0.0008f;
         mot_ += hz * (1.0f + 0.15f * fm_fabsf(gl_lp[0])) / SR; if (mot_ >= 1.0f) mot_ -= 1.0f; m = mot_ < 0.18f ? mot_ * 5.5556f : 1.0f - (mot_ - 0.18f) * 1.2195f; m = 1.0f - mo_ * (1.0f - m * m); x *= m; y *= m;
@@ -284,15 +297,15 @@ static SW_HOT void block(float *L, float *R)
     tp.p.wow = k20(ge[G_WARP]); tp.p.flutter = k20(ge[G_JIT]); { const float h = k20(ge[G_HISS]); tp.p.hiss = 40.0f * h * h; } tp.p.drive = k20(ge[G_SAT]);
     control(); strikes(); reverb_ready(&rv);
     { const int on = UN_SUBMIT(side); strings(0, 2, mix_);
+        for (int j = 0; j < BLOCK; j++) ew_[0][j] = ew_[1][j] = 0;      /* the echo, of the block before, as the reverb is: here, while the second core has the reverb still to do */
+        delay_block(&dl, ein_[0], ein_[1], ew_[0], ew_[1], BLOCK);
         if (!on) { side(0); cores_ = 1; }
         else if (UN_JOIN()) cores_ = 2;
         else { cores_ = 1; for (int j = 0; j < BLOCK; j++) { for (int k = 0; k < 5; k++) mix2_[k][j] = 0; rw_[0][j] = rw_[1][j] = 0; } } }      /* the second core has stopped: its part left out, once */
     for (int k = 0; k < 5; k++) for (int j = 0; j < BLOCK; j++) mix_[k][j] += mix2_[k][j];
-    for (int j = 0; j < BLOCK; j++) ew_[0][j] = ew_[1][j] = 0;
     grind(mix_[0], mix_[1]); filt(mix_, dr_ > 0.12f ? 2 : 5); chorus_block(&ch, mix_[0], mix_[1], BLOCK);
     { const float e = 0.085f * ge[G_ECHO], q = dr_ > 0.12f ? 1.0f : dr_ * 8.0f; for (int j = 0; j < BLOCK; j++) { const float a = mix_[2][j] + (0.5f * mix_[0][j] - mix_[2][j]) * q, b = mix_[3][j] + (0.5f * mix_[1][j] - mix_[3][j]) * q; ein_[0][j] = e * a; ein_[1][j] = e * b; mix_[4][j] += (0.5f * (mix_[0][j] + mix_[1][j]) - mix_[4][j]) * q; } }
     struck(mix_, ein_[0], ein_[1]);
-    delay_block(&dl, ein_[0], ein_[1], ew_[0], ew_[1], BLOCK);
     { const float r = 0.075f * ge[G_REVERB], g = 1.9f * k20(ge[G_STR]) * 1.25f; for (int j = 0; j < BLOCK; j++) { L[j] = g * (mix_[0][j] + ew_[0][j] + r * rw_[0][j]); R[j] = g * (mix_[1][j] + ew_[1][j] + r * rw_[1][j]); } }
     for (int j = 0; j < BLOCK; j++) rin_[j] = 0.8f * mix_[4][j] + 0.3f * (ew_[0][j] + ew_[1][j]);      /* (the next block's reverb) */
     tape_block(&tp, L, R, BLOCK);

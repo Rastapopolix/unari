@@ -97,6 +97,9 @@
 #pragma push_macro("CR_EVERY")
 #undef CR_EVERY
 #define CR_EVERY un_CR_EVERY
+#pragma push_macro("CR_HIT")
+#undef CR_HIT
+#define CR_HIT un_CR_HIT
 #pragma push_macro("CR_KINDS")
 #undef CR_KINDS
 #define CR_KINDS un_CR_KINDS
@@ -656,6 +659,9 @@
 #pragma push_macro("LEAVES")
 #undef LEAVES
 #define LEAVES un_LEAVES
+#pragma push_macro("LEN_")
+#undef LEN_
+#define LEN_ un_LEN_
 #pragma push_macro("LG")
 #undef LG
 #pragma push_macro("LIMIT")

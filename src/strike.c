@@ -25,7 +25,8 @@ static const hit_t HIT[HITS_] = {
 typedef struct { struct { float x, y, c, s, r; } m[MODES]; float f, fall, fall_k, nx, ny, nc, ns, nr, ne, ng, nin, nout, w; u8 kind, n, live; } ring_t;      /* w: how strong it still is */
 static ring_t ring_[LANES][RINGS];
 static struct { float t, late, v, len, gap; int step, left, stage, round; u32 seed; } ln_[LANES];
-static struct { u32 at; float v; u8 lane; } shown_[SHOWN]; static u32 shown_n;      /* the last strikes, for the screen */
+static struct { u32 at; float v; u8 lane, key; } shown_[SHOWN]; static u32 shown_n;      /* the last strikes, for the screen and MIDI. key: its own MIDI note */
+static const u8 KEY_[HITS_] = {[WOOD] = 77, [CLAVE] = 75, [KICK] = 36, [SHAKER] = 70};      /* what has no pitch on SA: General MIDI's drum for it. The others: the key nearest their pitch */
 static u8 k_was; static int k_turn[STRINGS], k_many[LANES][STRINGS]; static float k_mot;
 static Rng rn3 = {23u};
 #define LG(l, k) ((int)(k) + 8 * (l))                         /* voice B's settings come eight after A's */
@@ -49,7 +50,7 @@ static void strike(int l, float v, float q)
         an = ge[G_ANS]; if (an > 0 && h->hz <= 0) for (int j = 0; j < STRINGS; j++) if (ru[j].live && ru[j].f > 0) { const int n = (int)(f / ru[j].f + 0.5f); if (n < 1 || n > HARM) continue; const float d = (f / (ru[j].f * (float)n) - 1.0f) * 60.0f; if (d < 3 && d > -3) { rg_[j][n - 1] += 0.0125f * an * a * ex_(-d * d); if (rg_[j][n - 1] > 0.5f) rg_[j][n - 1] = 0.5f; } } }
     an = 0.05f * ge[G_ANS]; if (an > 0) for (int j = 0; j < STRINGS; j++) if (ru[j].live) { const float x = (h->hz > 0 || !h->m[0].r ? 0.35f : 0.12f) * an * v; if (ru[j].lift < x) ru[j].lift = x; }      /* and any strike lifts them all a little */
     { const float w = PI * 2.0f * h->nhz * e2_(0.5f * tone) / SR; r->nc = co_(w); r->ns = si_(w); r->nr = ex_(-PI * h->nwide / SR); r->ng = h->noise * h->loud * v * v; r->ne = 0; r->nin = 1.0f / (h->nin * SR); r->nout = ex_(-1.0f / (h->nout * lg * SR)); if (r->nin > 1) r->nin = 1; }
-    shown_[shown_n % SHOWN].at = tick_; shown_[shown_n % SHOWN].v = v; shown_[shown_n % SHOWN].lane = (u8)l; shown_n++;
+    shown_[shown_n % SHOWN].at = tick_; shown_[shown_n % SHOWN].v = v; shown_[shown_n % SHOWN].lane = (u8)l; shown_[shown_n % SHOWN].key = KEY_[kind] ? KEY_[kind] : (u8)lim((int)(69.5f + 12.0f * fm_log2f(f0 * (1.0f / 440.0f))), 0, 127); shown_n++;
 }
 /* HAN: strikes a long way apart; then they gather speed; then a roll-down, a ball coming to rest; then one, two or three, a rest, and round again. How long until the next */
 static float han(int l, float *v)

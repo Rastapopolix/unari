@@ -64,11 +64,24 @@ static void ring_put(float r, int q, int of, int fat, int c)
     const float t = (float)q / (float)of, s = sin1(t), k = sin1(t + 0.25f); const int x = (int)((float)CX + 0.5f + r * s), y = (int)((float)CY + 0.5f - r * k);
     cell(x, y, c); if (fat) { cell(x + 1, y, c); cell(x, y + 1, c); cell(x + 1, y + 1, c); }
 }
+/* how far each string's petals have turned. As its beat does (run_t's turn, which goes on for the strikes and the gear), but only while it is heard: a plucked string that
+ * has rung out slows down and stands. hr_: 1 heard, 0 not: a tanpura 13 s after its pluck */
+static float vt_[STRINGS], vt_was[STRINGS], hr_[STRINGS]; static u32 vt_tick;
+static void turned(void)
+{
+    const float dt = (float)(tick_ - vt_tick) * (float)BLOCK / SR, k = dt * 2.0f > 1.0f ? 1.0f : dt * 2.0f; vt_tick = tick_;
+    for (int i = 0; i < STRINGS; i++) {
+        const run_t *r = &ru[i]; float d = r->turn - vt_was[i], s = 0, v; vt_was[i] = r->turn; if (d > 32.0f) d -= 64.0f; if (d < -32.0f) d += 64.0f;
+        if (r->live) for (int h = 0; h < HARM; h++) s += r->o[0][h].a * r->o[0][h].a;
+        s = fm_sqrtf(s); v = s < 0.05f || r->gain < 0.0005f ? 0 : 0.67f * fm_log2f(s * 20.0f);      /* (a held sound is over 0.15 whatever it does) */ hr_[i] = v > 1.0f ? 1.0f : v;
+        v = vt_[i]; if (r->still) v += ((float)(int)(v + 0.5f) - v) * k; else v += d * hr_[i];
+        if (v >= 64.0f) v -= 64.0f; if (v < 0) v += 64.0f; vt_[i] = v; }
+}
 static float level_seen(int i) { float v = ru[i].live ? ru[i].gain * 9.0f : 0; if (plucky(st.s[i][S_SOUND])) v = 0.55f * v + 0.45f * v * fm_expf(-0.35f * ru[i].t); if (v > 1.0f) v = 1.0f; return st.on[i] && !ru[i].temp ? 0.3f + 0.7f * v : v; }
 /* fine: how much of its own lace of overtones shows, when it is alone */
 static void rosette(int i, int chosen, int lace)
 {
-    const int n = petals(i), c = i + 1 + (chosen ? 0 : 8); const float A = 12.5f * level_seen(i) * (n > 7 ? 7.0f / (float)n : 1.0f), tu = ru[i].turn; const float b = fm_fabsf(beat_now(i)); const int fast = !ru[i].still && b > 2.6f;      /* faster than the screen can turn: broken up */
+    const int n = petals(i), c = i + 1 + (chosen ? 0 : 8); const float A = 12.5f * level_seen(i) * (n > 7 ? 7.0f / (float)n : 1.0f), tu = vt_[i]; const float b = fm_fabsf(beat_now(i)); const int fast = !ru[i].still && b > 2.6f && hr_[i] > 0.3f;      /* faster than the screen can turn: broken up */
     if (!n) { for (int q = 0; q < 720; q++) ring_put(38, q, 720, chosen, c); }
     if (lace) {                                               /* a chain of finer petals for each of its three strongest overtones, as deep as it is loud */
         int best[3] = {0, 0, 0}; float top = 0.0f; const osc_t *o = ru[i].o[0]; const int m = n ? n : 1;

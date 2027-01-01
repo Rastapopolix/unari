@@ -226,6 +226,18 @@
 #pragma push_macro("GE_JOCT")
 #undef GE_JOCT
 #define GE_JOCT un_GE_JOCT
+#pragma push_macro("GE_KCH")
+#undef GE_KCH
+#define GE_KCH un_GE_KCH
+#pragma push_macro("GE_KLEN")
+#undef GE_KLEN
+#define GE_KLEN un_GE_KLEN
+#pragma push_macro("GE_KNA")
+#undef GE_KNA
+#define GE_KNA un_GE_KNA
+#pragma push_macro("GE_KNB")
+#undef GE_KNB
+#define GE_KNB un_GE_KNB
 #pragma push_macro("GE_MIDI")
 #undef GE_MIDI
 #define GE_MIDI un_GE_MIDI
@@ -581,6 +593,9 @@
 #pragma push_macro("KEYS_N")
 #undef KEYS_N
 #define KEYS_N un_KEYS_N
+#pragma push_macro("KEY_")
+#undef KEY_
+#define KEY_ un_KEY_
 #pragma push_macro("KICK")
 #undef KICK
 #define KICK un_KICK
@@ -593,6 +608,9 @@
 #pragma push_macro("KIND_AT")
 #undef KIND_AT
 #define KIND_AT un_KIND_AT
+#pragma push_macro("KNOTES")
+#undef KNOTES
+#define KNOTES un_KNOTES
 #pragma push_macro("KP_LEN")
 #undef KP_LEN
 #pragma push_macro("KP_MAGIC")
@@ -792,6 +810,9 @@
 #pragma push_macro("P_MIDI")
 #undef P_MIDI
 #define P_MIDI un_P_MIDI
+#pragma push_macro("P_MIDI2")
+#undef P_MIDI2
+#define P_MIDI2 un_P_MIDI2
 #pragma push_macro("P_MIX")
 #undef P_MIX
 #define P_MIX un_P_MIX
@@ -1686,6 +1707,9 @@
 #pragma push_macro("host_on_")
 #undef host_on_
 #define host_on_ un_host_on_
+#pragma push_macro("hr_")
+#undef hr_
+#define hr_ un_hr_
 #pragma push_macro("hush")
 #undef hush
 #define hush un_hush
@@ -1802,6 +1826,9 @@
 #pragma push_macro("key_")
 #undef key_
 #define key_ un_key_
+#pragma push_macro("key_word")
+#undef key_word
+#define key_word un_key_word
 #pragma push_macro("keyd_")
 #undef keyd_
 #define keyd_ un_keyd_
@@ -1820,6 +1847,33 @@
 #pragma push_macro("kind_of")
 #undef kind_of
 #define kind_of un_kind_of
+#pragma push_macro("kn_")
+#undef kn_
+#define kn_ un_kn_
+#pragma push_macro("kn_all")
+#undef kn_all
+#define kn_all un_kn_all
+#pragma push_macro("kn_any")
+#undef kn_any
+#define kn_any un_kn_any
+#pragma push_macro("kn_ch")
+#undef kn_ch
+#define kn_ch un_kn_ch
+#pragma push_macro("kn_host")
+#undef kn_host
+#define kn_host un_kn_host
+#pragma push_macro("kn_off")
+#undef kn_off
+#define kn_off un_kn_off
+#pragma push_macro("kn_seen")
+#undef kn_seen
+#define kn_seen un_kn_seen
+#pragma push_macro("kn_tick")
+#undef kn_tick
+#define kn_tick un_kn_tick
+#pragma push_macro("kn_wait")
+#undef kn_wait
+#define kn_wait un_kn_wait
 #pragma push_macro("knob")
 #undef knob
 #define knob un_knob
@@ -2248,6 +2302,9 @@
 #pragma push_macro("ring_t")
 #undef ring_t
 #define ring_t un_ring_t
+#pragma push_macro("ripple_")
+#undef ripple_
+#define ripple_ un_ripple_
 #pragma push_macro("rn")
 #undef rn
 #define rn un_rn
@@ -2572,6 +2629,9 @@
 #pragma push_macro("turn_t_")
 #undef turn_t_
 #define turn_t_ un_turn_t_
+#pragma push_macro("turned")
+#undef turned
+#define turned un_turned
 #pragma push_macro("u32")
 #undef u32
 #define u32 un_u32
@@ -2602,6 +2662,15 @@
 #pragma push_macro("volts_")
 #undef volts_
 #define volts_ un_volts_
+#pragma push_macro("vt_")
+#undef vt_
+#define vt_ un_vt_
+#pragma push_macro("vt_tick")
+#undef vt_tick
+#define vt_tick un_vt_tick
+#pragma push_macro("vt_was")
+#undef vt_was
+#define vt_was un_vt_was
 #pragma push_macro("wander")
 #undef wander
 #define wander un_wander

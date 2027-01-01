@@ -2,7 +2,7 @@
  *   the lines on the water   the six strings, A the farthest: waves run along one as its string beats, a crest a beat, and a pluck sends ripples out both ways.
  *                            It lies flat when the string is pure and has rung out. None: the string is off
  *   a falling leaf           a string was plucked, or a chant or a horn took a breath. It is that string's ink, and lands on its line
- *   a ring on the water      something was struck (SEQ): A to the left, B to the right
+ *   a ring on the water      something was struck (SEQ): a drop, each one somewhere else, and smaller far out
  *   the morning star         small while a string beats; when every string is pure it opens, and more stars come out
  *   the sun, by day          behind the morning's mist; when every string is pure the mist lifts and it fills
  *   the reflection           as still as the strings are, together
@@ -60,7 +60,8 @@ static void land_page(float dt)
         for (int x = 0; x < N; x++) { const int q = x + off, v = q < 0 || q >= N ? 0 : px[s * N + q]; if (day_) { if (v == 8 || (v == 13 && x > 80)) cell(x, y, 13); else if (v && v != 15 && (v != 12 || d < 14)) cell(x, y, 15); } else if (v == 7) cell(x, y, 14); else if (v == 8) cell(x, y, d < 22 ? 13 : 15); else if (v == 9) cell(x, y, d < 10 ? 13 : 15); else if (v == 10 || v == 12) cell(x, y, 15); } }
     for (int i = 0; i < STRINGS; i++) { if (!ru[i].live) continue; const float w = 0.034f - 0.003f * (float)i, near = 0.7f + 0.1f * (float)i, a = ld_.a[i] * near, t = ru[i].t, h = t < 6.0f ? 3.4f * near * ru[i].hit * ex_(-0.7f * t) : 0, from = 55.5f + 6.0f * (float)i, out = 4.0f + 42.0f * t;      /* the pluck's ripples: from where its leaf lands */
         for (int x = 0; x < N; x++) { if (sin1((float)x * 0.0143f * (1.0f + 0.13f * (float)i) + 0.33f * (float)i) + 0.6f * sin1((float)x * 0.0334f + 0.16f * (float)i) > 0.95f) continue; cell(x, (int)((float)WATER_[i] + 0.5f + a * sin1((float)x * w - ld_.ph[i] + 64.0f) + (h > 0.05f ? ripple_(h, fm_fabsf((float)x - from), out, t) : 0)), i + 1); } }
-    for (u32 k = 0; k < 6 && k < shown_n; k++) { const u32 z = (shown_n - 1 - k) % SHOWN; const float a = (float)(tick_ - shown_[z].at) * (float)BLOCK / SR, r = 2.0f + 13.0f * a, v = shown_[z].v; if (a > 1.6f * v + 0.3f) continue; const int x0 = shown_[z].lane ? 78 : 22, y0 = shown_[z].lane ? 104 : 97;
+    for (u32 k = 0; k < 20 && k < shown_n; k++) { const u32 z = (shown_n - 1 - k) % SHOWN; const float a = (float)(tick_ - shown_[z].at) * (float)BLOCK / SR, v = shown_[z].v; if (a > 1.6f * v + 0.3f) continue;
+        u32 q = (shown_n - k) * 2654435761u; q ^= q >> 15; q *= 2246822519u; q ^= q >> 13; const int x0 = 7 + (int)(q % 106u), y0 = 85 + (int)((q >> 8) % 31u); const float r = (2.0f + 13.0f * a) * (0.6f + 0.016f * (float)(y0 - 85));      /* where: out of its number, so it stays there as it spreads */
         for (int j = 0; j < 160; j += a > 0.9f ? 3 : a > 0.45f ? 2 : 1) cell((int)((float)x0 + r * sin1((float)j / 160.0f + 0.25f)), (int)((float)y0 + 0.5f + 0.26f * r * sin1((float)j / 160.0f)), a < 0.5f ? 7 : 14); }
     for (int q = 0; q < LEAVES; q++) if (ld_.leaf[q].on) {   /* slowly, side to side; where it lands a ring, and it floats off */
         const float t = ld_.leaf[q].t, u = t / 4.2f; const int c = ld_.leaf[q].i + 1, yw = WATER_[ld_.leaf[q].i]; const float x0 = ld_.leaf[q].x;

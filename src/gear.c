@@ -8,7 +8,7 @@
  * nearest to what rings on SA. As hard as it was struck, whatever LEVEL says: at 0 it is heard from the other gear only.
  * crow: an output has a string's pitch, a volt an octave from C3; its beat, a wave from 0 to 5 V that turns as its petals do and rests at 0 when it is in tune; or a
  * pulse each time it is plucked. Or the strikes, A's or B's: a pulse of 10 ms (S), or a gate as long as NOTE LENGTH (G), whatever LEVEL says. A moving output is sent about 34 times a second, and crow glides between. */
-enum { GE_HOST, GE_JF, GE_JLEV, GE_JOCT, GE_JMODE, GE_C1, GE_C2, GE_C3, GE_C4, GE_MIDI, GE_CH, GE_BEND, GE_MMODE, GE_IN1, GE_IN2, GE_KCH, GE_KNA, GE_KNB, GE_KLEN, GE_N };      /* FIXED: only add to the end */
+enum { GE_HOST, GE_JF, GE_JLEV, GE_JOCT, GE_JMODE, GE_C1, GE_C2, GE_C3, GE_C4, GE_MIDI, GE_CH, GE_BEND, GE_MMODE, GE_IN1, GE_IN2, GE_KCH, GE_KNA, GE_KNB, GE_KLEN, GE_STAY, GE_N };      /* FIXED: only add to the end */
 enum { OUTS = 4, CR_KINDS = 23, CR_HIT = 19, CH_MOST = 11 };
 #define W(...) (const char *const[]){__VA_ARGS__}
 #define OUT_W W("OFF", "P-A", "P-B", "P-C", "P-D", "P-E", "P-F", "B-A", "B-B", "B-C", "B-D", "B-E", "B-F", "T-A", "T-B", "T-C", "T-D", "T-E", "T-F", "S-A", "S-B", "G-A", "G-B")      /* FIXED: only add to the end */
@@ -20,7 +20,7 @@ static const par_t GEP[GE_N] = {
     [GE_BEND] = {"BEND RANGE", "BEND", 3, 0, F_WORD, W("2", "12", "24", "48")}, [GE_MMODE] = {"MIDI MODE", "MODE", 1, 1, F_WORD, W("PLCK", "HOLD")},
     [GE_IN1] = {"CROW IN 1", "IN 1", 7, 0, F_WORD, W("OFF", "HIT-A", "HIT-B", "PLUCK", "BEATS", "CUTOFF", "TONE", "PITCH")}, [GE_IN2] = {"CROW IN 2", "IN 2", 7, 0, F_WORD, W("OFF", "HIT-A", "HIT-B", "PLUCK", "BEATS", "CUTOFF", "TONE", "PITCH")},
     [GE_KCH] = {"STRIKE CHANNEL", "CH", 15, 9, F_WORD, W("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16")}, [GE_KNA] = {"NOTE A", "A", 85, 0, F_NOTE, 0}, [GE_KNB] = {"NOTE B", "B", 85, 0, F_NOTE, 0},
-    [GE_KLEN] = {"NOTE LENGTH", "LEN", 7, 1, F_WORD, W(".03S", ".1S", ".25S", ".5S", "1S", "2S", "4S", "8S")}};
+    [GE_KLEN] = {"NOTE LENGTH", "LEN", 7, 1, F_WORD, W(".03S", ".1S", ".25S", ".5S", "1S", "2S", "4S", "8S")}, [GE_STAY] = {"PAGE TIME", "PAGE", 5, 2, F_WORD, W("2.5S", "5S", "8S", "15S", "30S", "NEVER")}};
 #undef OUT_W
 #undef W
 static const char *const H_GE[GE_N] = {
@@ -30,11 +30,16 @@ static const char *const H_GE[GE_N] = {
     [GE_C3] = "STRINGS A TO F: P PITCH, B BEAT, T PLUCKS. STRIKES A AND B: S A TRIGGER, G A GATE.", [GE_C4] = "STRINGS A TO F: P PITCH, B BEAT, T PLUCKS. STRIKES A AND B: S A TRIGGER, G A GATE.",
     [GE_MIDI] = "STRG: EACH STRING ON A CHANNEL OF ITS OWN. STRK: THE STRIKES, SET ON MIDI 2. BY USB, OR TO THE GEAR ON THE PORT.", [GE_CH] = "STRING A'S CHANNEL. B TO F ARE THE FIVE AFTER IT.",
     [GE_BEND] = "HOW MANY SEMITONES THE SYNTH BENDS. SET THE SAME THERE, OR IT IS OUT OF TUNE.", [GE_KCH] = "BOTH STRIKES' CHANNEL. DRUMS ARE MOSTLY ON 10. KEEP IT CLEAR OF THE STRINGS' SIX.", [GE_KNA] = "STRIKE A'S NOTE. OWN: THE DRUM'S, OR WHAT RINGS ON SA. LEVEL A AT 0: ONLY MIDI HEARS IT.", [GE_KNB] = "STRIKE B'S NOTE. OWN: THE DRUM'S, OR WHAT RINGS ON SA. LEVEL B AT 0: ONLY MIDI HEARS IT.", [GE_KLEN] = "HOW LONG EACH STRIKE'S NOTE IS HELD, AND ITS GATE FROM CROW.",
+    [GE_STAY] = "HOW LONG BEFORE A PAGE GOES BACK TO HOME BY ITSELF. NEVER: IT WAITS FOR YOU.",
     [GE_MMODE] = "PLCK: A NOTE AT EACH PLUCK. HOLD: FOR AS LONG AS THE STRING IS THERE.",
     [GE_IN1] = "A PULSE STRIKES A OR B, OR PLUCKS THE NEXT STRING. A VOLTAGE MOVES BEATS, CUTOFF, TONE OR PITCH.", [GE_IN2] = "A PULSE STRIKES A OR B, OR PLUCKS THE NEXT STRING. A VOLTAGE MOVES BEATS, CUTOFF, TONE OR PITCH."};
 static i16 gr_[GE_N];
 static u8 usb_n, usb_why; static char usb_name[4][12];        /* what the host found: how many, why nothing (1 a hub, 2 no MIDI, 3 slow, 4 it failed), their names */
 static void gear_put(void) { host_on_ = (u8)gr_[GE_HOST]; jf_.on = (u8)gr_[GE_JF]; jf_.level = (u8)gr_[GE_JLEV]; jf_.oct = (signed char)(gr_[GE_JOCT] - 2); jf_.hold = (u8)gr_[GE_JMODE]; }
+/* PAGE TIME. It was 8 seconds, for good or 2.5, kept as 0, 1, 2 beside the look: read from there when the gear's part is too old to have it, and written there still, for an older build */
+static const float STAY_[6] = {2.5f, 5.0f, 8.0f, 15.0f, 30.0f, 1e9f};
+static int stay_old(void) { return gr_[GE_STAY] == 5 ? 1 : gr_[GE_STAY] == 0 ? 2 : 0; }
+static void stay_from(int v) { gr_[GE_STAY] = v == 1 ? 5 : v == 2 ? 0 : 2; }
 static void gear_init(void) { for (int k = 0; k < GE_N; k++) gr_[k] = GEP[k].def; gear_put(); }
 
 /* ---- crow's outputs ---- */
@@ -189,7 +194,7 @@ static void six(int y, int k)                                 /* the strings in 
     for (int i = 0; i < STRINGS; i++) { const int x = 8 + 20 * i, on = k ? md_[i].on : jv_[i].snd; const char l[2] = {(char)('A' + i), 0}; char o[8]; if (on) tag(x, y, l, i + 1); else text(x, y, l, st.on[i] ? i + 1 : i + 9);
         if (on && ru[i].f > 0) { note_word(o, ru[i].f); text(x + 3 - 3 * slen(o), y + 11, o, i + 1); } }
 }
-static void gear_page(int k)                                  /* 0 JF, 1 CROW, 2 MIDI, 3 USB, 9 CROW IN, 10 MIDI 2 */
+static void gear_page(int k)                                  /* 0 JF, 1 CROW, 2 MIDI, 3 USB, 9 CROW IN, 10 MIDI 2, 11 SETTINGS */
 {
     const int c = sel_ + 1; char o[24]; o[0] = 0;
     if (k == 0) { six(58, 0); cent(82, gr_[GE_JF] ? jf_.hold ? "SWITCH: SUSTAIN" : play_ ? "SWITCH: TRANSIENT" : "TRANSIENT. THEN PLAY" : "JF IS OFF", c); (void)crow_word(96, c); }
@@ -200,6 +205,7 @@ static void gear_page(int k)                                  /* 0 JF, 1 CROW, 2
             if (to > 2 * STRINGS) { if (live && ru[i].t < 0.15f && sounds_(i)) box(x - 5, 58, 11, 30, i + 1); else for (int y = 58; y < 88; y += 29) box(x - 5, y, 11, 1, i + 9); }
             else { const int v = to > STRINGS ? cr_volts(1, i) * 3 / 5000 : ru[i].f > 0 ? 15 + cr_volts(0, i) * 4 / 10000 : 0; box(x - 5, 88 - lim(v, 1, 32), 11, lim(v, 1, 32), i + 1 + (live ? 0 : 8)); } }
         (void)crow_word(97, c); }
+    if (k == 11) { const int v = gr_[GE_STAY]; cent(58, v == 5 ? "A PAGE STAYS" : "A PAGE GOES HOME", c); if (v < 5) { cat(o, "AFTER "); if (v) cati(o, (int)STAY_[v]); else cat(o, "2.5"); cat(o, " SECONDS"); } else cat(o, "UNTIL YOU LEAVE IT"); cent(69, o, c); cent(88, "GLO'S PAGES AND", c + 8); cent(98, "PRESETS ALWAYS STAY", c + 8); }
     if (k == 9) { for (int j = 0; j < 2; j++) { const int x = 5 + 30 * j, to = gr_[GE_IN1 + j], live = to && ci_[j].told == to; for (int y = 56; y < 90; y += 2) { cell(x, y, c + 8); cell(x + 20, y, c + 8); } if (to >= I_BEATS || !to) { for (int q = x; q < x + 21; q += 2) cell(q, 73, c + 8); if (live) { const int v = (int)(ci_[j].now * 3.2f + 32.5f) - 32; box(x + 2, lim(73 - v, 56, 89) - 1, 17, 3, c); } } else if (live && ci_[j].seen_t < 0.15f) box(x + 2, 57, 17, 32, 7); }
         (void)crow_word(97, c); }
     if (k == 10) { const int to = gr_[GE_MIDI], ch = gr_[GE_KCH] + 1, ch0 = gr_[GE_CH] + 1;

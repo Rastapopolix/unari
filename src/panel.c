@@ -2,7 +2,7 @@
  * The host calls btn(b, down), key_(k, down), enc(role, steps), panel(seconds), lights(), mix(frames).
  * Buttons: FX SEL ENV LFO EDIT GLO HOME SAVE ARP SEQ PLAY REC OCT- OCT+. Roles: SELECT ALGORITHM PRESETS KNOB 1 .. 4. Key 0 is F3 */
 enum { B_FX, B_SEL, B_ENV, B_LFO, B_EDIT, B_GLO, B_HOME, B_SAVE, B_ARP, B_SEQ, B_PLAY, B_REC, B_DN, B_UP };
-enum { P_DRONE, P_MIX, P_MIXAD, P_MIXEF, P_STRING, P_STRING2, P_VOICE, P_HARM, P_BUZZ, P_MORPH, P_SWAY, P_SHIM, P_ECHO, P_SPACE, P_TAPE, P_GRIND, P_PLUCK, P_AUTO, P_KEYS, P_RAGA, P_KEYS2, P_LAND, P_JF, P_CROW, P_MIDI, P_USB, P_ABOUT, P_WHO, P_BOOK, P_PRESETS, P_FILTER, P_KA, P_KA2, P_KB, P_KB2, P_ANS, P_TIDE, P_JRNY, P_ALAP, P_CRIN, PAGES };      /* (in any order: a button's own come in this one) */
+enum { P_DRONE, P_MIX, P_MIXAD, P_MIXEF, P_STRING, P_STRING2, P_VOICE, P_HARM, P_BUZZ, P_MORPH, P_SWAY, P_SHIM, P_ECHO, P_SPACE, P_TAPE, P_GRIND, P_PLUCK, P_AUTO, P_KEYS, P_RAGA, P_KEYS2, P_LAND, P_JF, P_CROW, P_MIDI, P_USB, P_ABOUT, P_BOOK, P_WHO, P_PRESETS, P_FILTER, P_KA, P_KA2, P_KB, P_KB2, P_ANS, P_TIDE, P_JRNY, P_ALAP, P_CRIN, PAGES };      /* (in any order: a button's own come in this one) */
 enum { X_LEVEL = 200, X_SLOT = 210, X_LOAD, X_SAVE, X_KIND, X_GROUP, X_GEAR = 300, NONE = -1 };      /* X_GEAR: gear.c's, by their numbers from there */
 #define S(k) (100 + (k))
 #define E(k) (X_GEAR + (k))
@@ -206,7 +206,7 @@ EXPORT(enc) void enc(int r, int d)
     if (r == 0) { u8 l[12]; const int n = pages_of(PAGE[page_].b, l); for (int i = 0; i < n; i++) if (l[i] == page_) { go(l[lim(i + (d > 0 ? 1 : -1), 0, n - 1)]); break; } }
     else if (r == 1) { sel_ = (u8)((sel_ + (d > 0 ? 1 : STRINGS - 1)) % STRINGS); t_alone = t_; if (!home()) t_page = t_; }
     else if (r == 2) { keep_old(100 + S_SOUND + 300 * sel_); sound_set(&st, sel_, lim(st.s[sel_][S_SOUND] + (d > 0 ? 1 : -1), 0, SOUNDS - 1)); pluck(sel_, 0.8f); t_alone = t_; if (!home()) t_page = t_; }
-    else if (page_ == P_ABOUT || page_ == P_WHO || page_ == P_BOOK) { if (r == 3) { const int a = page_ == P_WHO ? -1 : page_ == P_BOOK, n = lim(a + (d > 0 ? 1 : -1), -1, 1); go(n < 0 ? P_WHO : n ? P_BOOK : P_ABOUT); } }
+    else if (page_ == P_ABOUT || page_ == P_WHO || page_ == P_BOOK) { if (r == 3) go(lim(page_ + (d > 0 ? 1 : -1), P_ABOUT, P_WHO)); }
     else knob(r - 3, d);
 }
 /* ---- the screen ---- */
@@ -337,7 +337,7 @@ static void menu(int b)
 #include "land.c"
 #include "boot.c"
 static const char *const HP[PAGES] = {[P_CRIN] = "WHAT COMES IN AT CROW'S TWO INPUTS: PULSES THAT STRIKE, OR VOLTAGES THAT MOVE SOMETHING. NEEDS USB HOST.", [P_ALAP] = "WHILE PLAY RUNS, A SLOW LEAD FINDS ITS WAY IN THE SCALE, WITH KEYS SOUND AND MEEND. IT NEEDS A STRING THAT IS OFF.", [P_JRNY] = "WHILE PLAY RUNS, THE DRONE TURNS SLOWLY INTO THE NEXT ONE: ITS TUNING, ITS SOUNDS, ITS SPACE.", [P_TIDE] = "EVERY STRING BUT A GOES OUT OF TUNE AND COMES HOME, EACH AT ITS OWN RATE. ONCE IN EVERY TIDE THEY ARE ALL PURE TOGETHER.", [P_KA] = "A IS STRUCK IN A PATTERN WHILE PLAY RUNS. BELOW: THE LAST EIGHT SECONDS. ITS STEPS AND TONE: THE NEXT PAGE.", [P_KB] = "B IS STRUCK IN A PATTERN OF ITS OWN WHILE PLAY RUNS. ITS STEPS AND TONE: THE NEXT PAGE.", [P_ANS] = "THE STRINGS RING WITH WHAT IS STRUCK. AND WHERE THE STRIKES GO.", [P_FILTER] = "THE WHOLE DRONE THROUGH ONE FILTER, BEFORE THE ECHO AND THE REVERB. ITS CURVE, OVER THE STRINGS' HARMONICS.", [P_RAGA] = "THE SCALES, IN GROUPS. KNOB 1: THE GROUP. KNOB 2: THE SCALE. BELOW: ITS NOTES, AND THE STRINGS AMONG THEM.", [P_DRONE] = "THE STRINGS AS PETALS. A STRING THAT BEATS TURNS. IN TUNE IT STANDS STILL. A WHITE KEY ADDS ONE, PLAY PLUCKS THEM.", [P_LAND] = "THE STRINGS LIE ON THE WATER. EACH SWELLS AS IT BEATS AND IS FLAT IN TUNE. ALL IN TUNE: THE STAR.", [P_JF] = "JUST FRIENDS, THROUGH CROW ON THE USB PORT. EACH VOICE IS A STRING AND FOLLOWS ITS TUNING.", [P_CROW] = "CROW'S FOUR OUTPUTS, A KNOB EACH: A STRING'S PITCH, ITS BEAT AS A SLOW WAVE, OR A PULSE AT EACH PLUCK.", [P_MIDI] = "EACH STRING ON ITS OWN MIDI CHANNEL, BENT TO ITS TUNING. THE SYNTH NEEDS THE SAME BEND RANGE.", [P_USB] = "WHAT THE USB PORT IS FOR, AND WHAT IS ON IT.",
-    [P_ABOUT] = "WHICH BUILD THIS IS. KNOB 1 LEFT: THE MAKER'S MARK. RIGHT: THE MANUAL.", [P_WHO] = "THE MAKER'S MARK. STILL STRINGS SOUND WHERE THEY PASS THROUGH THE OX.", [P_BOOK] = "POINT A PHONE AT IT: THE WHOLE MANUAL.", [P_PRESETS] = "TURN TO A DRONE, THEN LOAD. YOUR SA STAYS. ON THE FM-1 THE SOUND DIPS AS ONE IS SAVED."};
+    [P_ABOUT] = "WHICH BUILD THIS IS. KNOB 1 RIGHT: THE MANUAL, THEN THE MAKER'S MARK.", [P_WHO] = "THE MAKER'S MARK. STILL STRINGS SOUND WHERE THEY PASS THROUGH THE OX.", [P_BOOK] = "POINT A PHONE AT IT: THE WHOLE MANUAL.", [P_PRESETS] = "TURN TO A DRONE, THEN LOAD. YOUR SA STAYS. ON THE FM-1 THE SOUND DIPS AS ONE IS SAVED."};
 EXPORT(panel) const u8 *panel(float dt)
 {
     t_ += dt; memset(px, 0, sizeof px); own_ink = 0;
@@ -347,7 +347,7 @@ EXPORT(panel) const u8 *panel(float dt)
     if (down_[B_UP] && !down_[B_SAVE] && (h_t || t_ - t_down[B_UP] > 0.4f)) { used_[B_UP] = 1; if (h_t) card(h_t, h_s, 0); else { card(PAGE[page_].name, HP[page_] ? HP[page_] : "TURN A KNOB, OR PRESS A BUTTON OR A KEY, TO READ WHAT IT DOES. NOTHING CHANGES UNTIL YOU LET GO.", 0); } }
     else if (down_[B_SAVE] && !used_[B_SAVE] && t_ - t_down[B_SAVE] > 0.5f) card("SAVE AND", H_SAVE, 0);
     else if (m >= 0) { used_[m] = 1; menu(m); }
-    else if (page_ == P_ABOUT) { char a[120]; a[0] = 0; cat(a, UN_BUILD "\nBY THEO DAINIS\nMADE WITH CLAUDE\nGPL-3.0  " UN_ID "\n"); if (load_) { cat(a, "LOAD "); cati(a, load_); cat(a, "%  H"); cati(a, cap_); cat(a, cores_ > 1 ? " 2C" : " 1C"); } else cat(a, " "); cat(a, "\nKNOB 1 LEFT: MARK\nRIGHT: THE MANUAL"); card("UNARI", a, 0); }
+    else if (page_ == P_ABOUT) { char a[120]; a[0] = 0; cat(a, UN_BUILD "\nBY THEO DAINIS\nMADE WITH CLAUDE\nGPL-3.0  " UN_ID "\n"); if (load_) { cat(a, "LOAD "); cati(a, load_); cat(a, "%  H"); cati(a, cap_); cat(a, cores_ > 1 ? " 2C" : " 1C"); } else cat(a, " "); cat(a, "\nKNOB 1 RIGHT: THE\nMANUAL, THE MARK"); card("UNARI", a, 0); }
     else if (page_ == P_BOOK) { book_page(); own_ink = 1; }
     else if (page_ == P_LAND) { land_page(dt); own_ink = 1; }
     else if (page_ == P_WHO) { mark_page(); own_ink = 1; }

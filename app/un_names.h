@@ -489,6 +489,15 @@
 #pragma push_macro("G_STR")
 #undef G_STR
 #define G_STR un_G_STR
+#pragma push_macro("G_SWD")
+#undef G_SWD
+#define G_SWD un_G_SWD
+#pragma push_macro("G_SWR")
+#undef G_SWR
+#define G_SWR un_G_SWR
+#pragma push_macro("G_SWS")
+#undef G_SWS
+#define G_SWS un_G_SWS
 #pragma push_macro("G_TAT")
 #undef G_TAT
 #define G_TAT un_G_TAT
@@ -780,6 +789,9 @@
 #pragma push_macro("P_ECHO")
 #undef P_ECHO
 #define P_ECHO un_P_ECHO
+#pragma push_macro("P_FILT2")
+#undef P_FILT2
+#define P_FILT2 un_P_FILT2
 #pragma push_macro("P_FILTER")
 #undef P_FILTER
 #define P_FILTER un_P_FILTER
@@ -1524,6 +1536,9 @@
 #pragma push_macro("filt_on")
 #undef filt_on
 #define filt_on un_filt_on
+#pragma push_macro("filter2_pic")
+#undef filter2_pic
+#define filter2_pic un_filter2_pic
 #pragma push_macro("filter_pic")
 #undef filter_pic
 #define filter_pic un_filter_pic
@@ -1542,6 +1557,9 @@
 #pragma push_macro("fl_ph")
 #undef fl_ph
 #define fl_ph un_fl_ph
+#pragma push_macro("fl_rate")
+#undef fl_rate
+#define fl_rate un_fl_rate
 #pragma push_macro("fl_res")
 #undef fl_res
 #define fl_res un_fl_res
@@ -2344,6 +2362,9 @@
 #pragma push_macro("rn3")
 #undef rn3
 #define rn3 un_rn3
+#pragma push_macro("rn4")
+#undef rn4
+#define rn4 un_rn4
 #pragma push_macro("rnd01")
 #undef rnd01
 #define rnd01 un_rnd01
@@ -2428,6 +2449,9 @@
 #pragma push_macro("secs_lfo")
 #undef secs_lfo
 #define secs_lfo un_secs_lfo
+#pragma push_macro("secs_lfo2")
+#undef secs_lfo2
+#define secs_lfo2 un_secs_lfo2
 #pragma push_macro("secs_long")
 #undef secs_long
 #define secs_long un_secs_long
@@ -2566,6 +2590,24 @@
 #pragma push_macro("struck_")
 #undef struck_
 #define struck_ un_struck_
+#pragma push_macro("sw_a")
+#undef sw_a
+#define sw_a un_sw_a
+#pragma push_macro("sw_b")
+#undef sw_b
+#define sw_b un_sw_b
+#pragma push_macro("sw_dep")
+#undef sw_dep
+#define sw_dep un_sw_dep
+#pragma push_macro("sw_half")
+#undef sw_half
+#define sw_half un_sw_half
+#pragma push_macro("sw_ph")
+#undef sw_ph
+#define sw_ph un_sw_ph
+#pragma push_macro("sw_x")
+#undef sw_x
+#define sw_x un_sw_x
 #pragma push_macro("sway_")
 #undef sway_
 #define sway_ un_sway_

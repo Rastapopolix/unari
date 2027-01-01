@@ -7,6 +7,6 @@
   ],
   "play": "https://rastapopolix.github.io/unari/try/",
   "image": "docs/img/hub-card.png",
-  "sounds": "none",
+  "sounds": "own",
   "color": "#FFE296"
 }

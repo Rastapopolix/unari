@@ -98,16 +98,14 @@ jobs:
     runs-on: ubuntu-22.04
     concurrency: pages
     permissions:
-      contents: read
       pages: write
       id-token: write
     steps:
-      # Merges close together build side by side, and the slowest would go live last: Build 58 over 62 (2027-01-01). Only the newest main goes live
+      # Every merge to main that builds goes live (Theo, 2027-01-01). But merges close together build side by side, and a slow older one must not go over a newer one that is live
+      # already: Build 58 over 62. If the live build can't be read, this one goes out
       - id: newest
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          now=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" -q .sha)
-          if [ "$now" = "$GITHUB_SHA" ]; then echo "yes=1" >> "$GITHUB_OUTPUT"; else echo "::notice title=Not the newest::main is at ${now::7}, this is ${GITHUB_SHA::7}: left to the newer build"; fi
+          live=$(curl -sf -m 20 "https://rastapopolix.github.io/unari/build.json?$GITHUB_RUN_ID" | sed -n 's/.*"build":"\([0-9]*\)".*/\1/p' || true)
+          if [ "${live:-0}" -le "$GITHUB_RUN_NUMBER" ]; then echo "yes=1" >> "$GITHUB_OUTPUT"; else echo "::notice title=Not put live::Build $live is live, newer than this one, $GITHUB_RUN_NUMBER"; fi
       - if: steps.newest.outputs.yes == '1'
         uses: actions/deploy-pages@v4
